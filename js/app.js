@@ -1,10 +1,10 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612221405";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612221555";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   kstParts, yearMark, clockText, clockOffset, plainText, readingSlots, mergeReading,
-} from "./diary.js?v=202612221405";
-import { richEditor, toHtml } from "./richtext.js?v=202612221405";
+} from "./diary.js?v=202612221555";
+import { richEditor, toHtml } from "./richtext.js?v=202612221555";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -102,7 +102,7 @@ function shell(current, inner, { wide = true, headExtra = "" } = {}) {
       <div class="brand"><h1><a href="#/" aria-label="첫 화면으로">${brandMark()}</a></h1><time class="brand-clock" data-clock>${clockText(nowMs())}</time></div>
       ${headExtra}
       <div class="who">
-        <a class="btn ghost sm meiro-btn" href="/" title="meiro.kr 처음으로">MEIRO</a>
+        <a class="btn ghost sm meiro-btn" href="/" title="meiro.kr 처음으로">← MEIRO</a>
         <span>${esc(name)}</span>
         ${themeButton()}
         <button class="btn ghost sm" type="button" data-act="logout">로그아웃</button>
