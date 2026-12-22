@@ -1,10 +1,10 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202610231546";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612221405";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   kstParts, yearMark, clockText, clockOffset, plainText, readingSlots, mergeReading,
-} from "./diary.js?v=202610231546";
-import { richEditor, toHtml } from "./richtext.js?v=202610231546";
+} from "./diary.js?v=202612221405";
+import { richEditor, toHtml } from "./richtext.js?v=202612221405";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -104,7 +104,6 @@ function shell(current, inner, { wide = true, headExtra = "" } = {}) {
       <div class="who">
         <a class="btn ghost sm meiro-btn" href="/" title="meiro.kr 처음으로">MEIRO</a>
         <span>${esc(name)}</span>
-        <a class="btn ghost sm" href="/account/?from=saytqtul">회원 관리</a>
         ${themeButton()}
         <button class="btn ghost sm" type="button" data-act="logout">로그아웃</button>
       </div>
