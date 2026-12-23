@@ -1,10 +1,10 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612221555";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612231937";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   kstParts, yearMark, clockText, clockOffset, plainText, readingSlots, mergeReading,
-} from "./diary.js?v=202612221555";
-import { richEditor, toHtml } from "./richtext.js?v=202612221555";
+} from "./diary.js?v=202612231937";
+import { richEditor, toHtml } from "./richtext.js?v=202612231937";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -130,7 +130,7 @@ document.addEventListener("click", (e) => {
   try { localStorage.setItem("meiro-theme", root.dataset.theme); } catch { /* 테마 기억은 선택 사항 */ }
 });
 
-const waiting = () => `<div class="paper notice"><h2>승인을 기다리고 있어요</h2><p>관리자가 가입을 승인하면 일기를 쓸 수 있어요.</p></div>`;
+const waiting = () => `<div class="paper notice"><h2>승인을 기다리고 있습니다</h2><p>관리자가 가입을 승인하면 일기를 쓸 수 있습니다.</p></div>`;
 
 /* ---------- 첫 화면 ---------- */
 // 화면 곳곳의 STDL ’26, 현재 시각을 1초마다 함께 갱신 (data-year, data-clock, data-clock-src)
@@ -167,12 +167,12 @@ async function syncClock() {
 }
 
 function renderHome() {
-  document.title = "STDL — 나의 하루를 적어요";
+  document.title = "STDL — 나의 하루를 적습니다";
   app.innerHTML = `<a class="home-link" href="/" title="meiro.kr 처음으로">← MEIRO</a>${themeButton("corner")}<main class="hero">
     <p class="eyebrow">MY DIARY</p>
     <h1 class="mark">${brandMark()}</h1>
     <p class="clock"><time data-clock></time><span data-clock-src>한국 표준시</span></p>
-    <p>오늘 하루는 어땠나요?</p>
+    <p>오늘 하루는 어떠셨습니까?</p>
     <a class="btn primary lg" href="#/calendar">적으러 가기</a>
   </main>`;
   tickClocks();
@@ -185,14 +185,14 @@ function renderAuth() {
   const draw = () => {
     app.innerHTML = `<a class="home-link" href="/" title="meiro.kr 처음으로">← MEIRO</a>${themeButton("corner")}<main class="auth"><div class="paper">
       <h1><a href="#/">일기장</a></h1>
-      <p class="muted small" style="text-align:center;margin:8px 0 0">${mode === "in" ? "다시 오신 걸 환영해요" : "새 일기장을 만들어요"}</p>
+      <p class="muted small" style="text-align:center;margin:8px 0 0">${mode === "in" ? "다시 오신 걸 환영합니다" : "새 일기장을 만듭니다"}</p>
       <form id="auth-form">
         ${mode === "up" ? '<label class="field">닉네임<input class="input" id="nick" required autocomplete="nickname"></label>' : ""}
         <label class="field">이메일<input class="input" id="email" type="email" required autocomplete="email"></label>
         <label class="field">비밀번호<input class="input" id="pw" type="password" minlength="6" required autocomplete="${mode === "in" ? "current-password" : "new-password"}"></label>
         <button class="btn primary" type="submit">${mode === "in" ? "로그인" : "가입하기"}</button>
       </form>
-      <button class="switch" type="button" id="switch">${mode === "in" ? "계정이 없나요? 가입하기" : "이미 계정이 있나요? 로그인"}</button>
+      <button class="switch" type="button" id="switch">${mode === "in" ? "계정이 없습니까? 가입하기" : "이미 계정이 있습니까? 로그인"}</button>
       ${mode === "in" ? '<p class="find-links"><a href="#/find-id">아이디(이메일) 찾기</a><span aria-hidden="true">·</span><a href="#/forgot">비밀번호 찾기</a></p>' : ""}
     </div></main>`;
     $("#switch").onclick = () => { mode = mode === "in" ? "up" : "in"; draw(); };
@@ -203,14 +203,14 @@ function renderAuth() {
       const email = $("#email").value.trim(), password = $("#pw").value;
       if (mode === "in") {
         const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) toast("로그인에 실패했어요. 이메일과 비밀번호를 확인해 주세요.", "error");
+        if (error) toast("로그인에 실패했습니다. 이메일과 비밀번호를 확인해 주십시오.", "error");
       } else {
         const { data, error } = await sb.auth.signUp({
           email, password,
           options: { emailRedirectTo: location.origin + location.pathname, data: { nickname: $("#nick").value.trim() } },
         });
         if (error) toast(error.message, "error");
-        else if (!data.session) $(".auth-result")?.remove(), $("#auth-form").insertAdjacentHTML("afterend", '<p class="auth-result">확인 메일을 보냈어요. 메일의 링크를 누르면 가입이 완료돼요. 메일이 안 보이면 <b>스팸함</b>도 확인해 주세요.</p>');
+        else if (!data.session) $(".auth-result")?.remove(), $("#auth-form").insertAdjacentHTML("afterend", '<p class="auth-result">확인 메일을 보냈습니다. 메일의 링크를 누르면 가입이 완료됩니다. 메일이 안 보이면 <b>스팸함</b>도 확인해 주십시오.</p>');
       }
       btn.disabled = false;
     };
@@ -228,21 +228,21 @@ const authCard = (title, sub, body) => `<a class="home-link" href="/" title="mei
 
 function renderFindId() {
   document.title = "아이디 찾기 — 일기장";
-  app.innerHTML = authCard("아이디(이메일) 찾기", "가입할 때 정한 닉네임을 넣으면, 그 닉네임으로 가입한 이메일을 일부 가려서 보여 드려요.",
+  app.innerHTML = authCard("아이디(이메일) 찾기", "가입할 때 정한 닉네임을 넣으면, 그 닉네임으로 가입한 이메일을 일부 가려서 보여 드립니다.",
     `<form id="find-form"><label class="field">닉네임<input class="input" id="nick" required autocomplete="nickname"></label>
       <button class="btn primary" type="submit">찾기</button></form><div id="found"></div>`);
   $("#find-form").onsubmit = async (e) => {
     e.preventDefault();
     const { data, error } = await sb.rpc("find_login_email", { _nickname: $("#nick").value.trim() });
-    $("#found").innerHTML = error ? '<p class="auth-result">지금은 찾을 수 없어요. 잠시 뒤 다시 해 주세요.</p>'
-      : data?.length ? `<p class="auth-result">이 이메일로 가입했어요<br>${data.map((m) => `<b>${esc(m)}</b>`).join("<br>")}</p>`
-      : '<p class="auth-result">그 닉네임으로 가입한 계정이 없어요. 띄어쓰기까지 같은지 확인해 주세요.</p>';
+    $("#found").innerHTML = error ? '<p class="auth-result">지금은 찾을 수 없습니다. 잠시 뒤 다시 해 주십시오.</p>'
+      : data?.length ? `<p class="auth-result">이 이메일로 가입했습니다<br>${data.map((m) => `<b>${esc(m)}</b>`).join("<br>")}</p>`
+      : '<p class="auth-result">그 닉네임으로 가입한 계정이 없습니다. 띄어쓰기까지 같은지 확인해 주십시오.</p>';
   };
 }
 
 function renderForgot() {
   document.title = "비밀번호 찾기 — 일기장";
-  app.innerHTML = authCard("비밀번호 찾기", "가입한 이메일로 새 비밀번호를 정하는 링크를 보내 드려요. 메일의 링크는 <b>지금 이 브라우저</b>에서 열어 주세요.",
+  app.innerHTML = authCard("비밀번호 찾기", "가입한 이메일로 새 비밀번호를 정하는 링크를 보내 드립니다. 메일의 링크는 <b>지금 이 브라우저</b>에서 열어 주십시오.",
     `<form id="forgot-form"><label class="field">이메일<input class="input" id="email" type="email" required autocomplete="email"></label>
       <button class="btn primary" type="submit">링크 보내기</button></form><div id="sent"></div>`);
   $("#forgot-form").onsubmit = async (e) => {
@@ -251,9 +251,9 @@ function renderForgot() {
     btn.disabled = true;
     const { error } = await sb.auth.resetPasswordForEmail($("#email").value.trim(), { redirectTo: location.origin + location.pathname });
     btn.disabled = false;
-    if (error) { toast(/rate|seconds/i.test(error.message) ? "잠시 뒤에 다시 보내 주세요." : "보내지 못했어요. 이메일을 확인해 주세요.", "error"); return; }
+    if (error) { toast(/rate|seconds/i.test(error.message) ? "잠시 뒤에 다시 보내 주십시오." : "보내지 못했습니다. 이메일을 확인해 주십시오.", "error"); return; }
     try { localStorage.setItem(RESET_FLAG, String(Date.now())); } catch { /* 없어도 메일 링크로 재설정 가능 */ }
-    $("#sent").innerHTML = '<p class="auth-result">메일을 보냈어요. 메일함(스팸함도)을 확인하고 링크를 눌러 주세요. 가입하지 않은 이메일이면 메일이 오지 않아요.</p>';
+    $("#sent").innerHTML = '<p class="auth-result">메일을 보냈습니다. 메일함(스팸함도)을 확인하고 링크를 눌러 주십시오. 가입하지 않은 이메일이면 메일이 오지 않습니다.</p>';
   };
 }
 
@@ -265,11 +265,11 @@ function renderReset() {
       <button class="btn primary" type="submit">비밀번호 바꾸기</button></form>`);
   $("#reset-form").onsubmit = async (e) => {
     e.preventDefault();
-    if ($("#pw").value !== $("#pw2").value) { toast("두 비밀번호가 달라요.", "error"); return; }
+    if ($("#pw").value !== $("#pw2").value) { toast("두 비밀번호가 다릅니다.", "error"); return; }
     const { error } = await sb.auth.updateUser({ password: $("#pw").value });
-    if (error) { toast(/different|same/i.test(error.message) ? "지금 비밀번호와 다른 비밀번호를 정해 주세요." : "바꾸지 못했어요. 비밀번호 찾기를 다시 해 주세요.", "error"); return; }
+    if (error) { toast(/different|same/i.test(error.message) ? "지금 비밀번호와 다른 비밀번호를 정해 주십시오." : "바꾸지 못했습니다. 비밀번호 찾기를 다시 해 주십시오.", "error"); return; }
     try { localStorage.removeItem(RESET_FLAG); } catch { /* 없어도 됨 */ }
-    toast("비밀번호를 바꿨어요");
+    toast("비밀번호를 바꿨습니다");
     go("#/calendar", true);
   };
 }
@@ -317,7 +317,7 @@ async function renderCalendar(params) {
           return `<button type="button" class="${cls}" data-day="${s}" aria-pressed="${s === day}" aria-label="${longDate(d)}${written.has(s) ? ", 일기 있음" : ""}">${d.getDate()}</button>`;
         }).join("")}
       </div>
-      <p class="cal-note">밑줄 친 날은 일기를 쓴 날이에요</p>`;
+      <p class="cal-note">밑줄 친 날은 일기를 쓴 날입니다</p>`;
     $$("[data-m]", $("#cal")).forEach((b) => b.onclick = () => {
       state.month = new Date(m.getFullYear(), m.getMonth() + Number(b.dataset.m), 1);
       drawCal();
@@ -333,7 +333,7 @@ async function renderCalendar(params) {
 async function entryPanel(root, day, date, onWrittenChange) {
   const uid = state.user.id;
   const { data: entry, error } = await sb.from("entries").select("*").eq("entry_date", day).eq("user_id", uid).maybeSingle();
-  if (error) { root.insertAdjacentHTML("beforeend", '<p class="empty-hint">일기를 불러오지 못했어요. 새로고침해 주세요.</p>'); return; }
+  if (error) { root.insertAdjacentHTML("beforeend", '<p class="empty-hint">일기를 불러오지 못했습니다. 새로고침해 주십시오.</p>'); return; }
 
   const fromEntry = () => ({
     title: entry?.title ?? "", content: entry?.content ?? "", moods: entry?.moods ?? [],
@@ -355,7 +355,7 @@ async function entryPanel(root, day, date, onWrittenChange) {
   const flush = () => {
     if (!dirty) return;
     try { localStorage.setItem(key, JSON.stringify({ updatedAt: Date.now(), fields: f })); dirty = false; setStatus("이 기기에 임시저장됨"); }
-    catch { setStatus("임시저장을 사용할 수 없어요. 저장 버튼으로 저장해 주세요."); }
+    catch { setStatus("임시저장을 사용할 수 없습니다. 저장 버튼으로 저장해 주십시오."); }
   };
   const changed = () => { dirty = true; setStatus("임시저장 중…"); clearTimeout(timer); timer = setTimeout(flush, 600); };
   const clearDraft = () => { clearTimeout(timer); dirty = false; try { localStorage.removeItem(key); } catch { /* 없어도 됨 */ } };
@@ -369,7 +369,7 @@ async function entryPanel(root, day, date, onWrittenChange) {
   function drawEdit() {
     root.innerHTML = `<p class="date">${longDate(date)}</p>
       <div class="stack">
-        <p class="status" id="draft-status" ${restored ? "" : "hidden"}>${restored ? "임시저장한 내용을 불러왔어요" : ""}</p>
+        <p class="status" id="draft-status" ${restored ? "" : "hidden"}>${restored ? "임시저장한 내용을 불러왔습니다" : ""}</p>
         <input class="input title-input" id="title" placeholder="제목 (선택)" value="${esc(f.title)}" aria-label="제목">
         <div id="weather"></div>
         <div id="moods"></div>
@@ -414,26 +414,26 @@ async function entryPanel(root, day, date, onWrittenChange) {
   }
 
   async function save() {
-    if (!plainText(f.content).trim()) { toast("내용을 적어 주세요.", "error"); return; }
+    if (!plainText(f.content).trim()) { toast("내용을 적어 주십시오.", "error"); return; }
     const btn = $("#save", root);
     btn.disabled = true; btn.textContent = "저장 중…";
     const fields = { title: f.title, content: f.content, moods: f.moods, timetable: f.timetable, photos: f.photos, weather: f.weather };
     const res = entry
       ? await sb.from("entries").update({ ...fields, updated_at: new Date().toISOString() }).eq("id", entry.id).select().single()
       : await sb.from("entries").insert({ ...fields, entry_date: day, user_id: uid }).select().single();
-    if (res.error) { btn.disabled = false; btn.textContent = "저장"; toast("저장하지 못했어요.", "error"); return; }
-    toast("저장했어요");
+    if (res.error) { btn.disabled = false; btn.textContent = "저장"; toast("저장하지 못했습니다.", "error"); return; }
+    toast("저장했습니다");
     clearDraft();
     onWrittenChange(true);
     entryPanel(root, day, date, onWrittenChange);
   }
 
   async function removeEntry() {
-    if (!confirm("이 날의 일기를 삭제할까요? 댓글과 사진도 함께 지워져요.")) return;
+    if (!confirm("이 날의 일기를 삭제하시겠습니까? 댓글과 사진도 함께 지워집니다.")) return;
     const { error: e } = await sb.from("entries").delete().eq("id", entry.id);
-    if (e) { toast("삭제하지 못했어요.", "error"); return; }
+    if (e) { toast("삭제하지 못했습니다.", "error"); return; }
     if (entry.photos?.length) await sb.storage.from(BUCKET).remove(entry.photos);
-    toast("삭제했어요");
+    toast("삭제했습니다");
     clearDraft();
     onWrittenChange(false);
     entryPanel(root, day, date, onWrittenChange);
@@ -456,7 +456,7 @@ async function entryPanel(root, day, date, onWrittenChange) {
         const on = f.moods.some((m) => m.label_id === l.id);
         return `<button class="chip" type="button" data-l="${l.id}" aria-pressed="${on}" ${!on && f.moods.length >= MAX_MOODS ? "disabled" : ""}
           style="border-color:${l.color};${on ? `background:${l.color};color:#fff` : ""}">${esc(l.name)}</button>`;
-      }).join("") : `<p class="empty-hint">'기분 태그 관리'에서 기분 태그를 만들어 보세요.</p>`}</div>
+      }).join("") : `<p class="empty-hint">'기분 태그 관리'에서 기분 태그를 만들어 보십시오.</p>`}</div>
       <ul class="moods">${f.moods.filter((m) => byId.has(m.label_id)).map((m) => {
         const l = byId.get(m.label_id);
         return `<li><span class="name" style="color:${l.color}">${esc(l.name)}</span>
@@ -497,7 +497,7 @@ async function entryPanel(root, day, date, onWrittenChange) {
         for (const file of input.files) {
           const path = `${uid}/${crypto.randomUUID()}.${file.name.split(".").pop() || "jpg"}`;
           const { error: e } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type });
-          if (e) toast(`${file.name}을(를) 올리지 못했어요.`, "error"); else f.photos = [...f.photos, path];
+          if (e) toast(`${file.name}을(를) 올리지 못했습니다.`, "error"); else f.photos = [...f.photos, path];
         }
         changed(); photosBlock(el, true);
       };
@@ -534,7 +534,7 @@ async function entryPanel(root, day, date, onWrittenChange) {
     el.innerHTML = `<div class="section-head"><h3>타임테이블</h3>${editable ? '<button class="btn ghost sm" type="button" id="act-manage">한 일 태그 관리</button>' : ""}</div>
       ${editable ? `<div class="chips" style="margin-bottom:12px">${acts.length ? acts.map((l) =>
         `<button class="btn outline sm" type="button" data-b="${l.id}" aria-pressed="${brush() === l.id}"><span class="swatch" style="background:${l.color}"></span>${esc(l.name)}</button>`).join("")
-        : `<p class="empty-hint">'한 일 태그 관리'에서 태그를 만들어 보세요.</p>`}
+        : `<p class="empty-hint">'한 일 태그 관리'에서 태그를 만들어 보십시오.</p>`}
         <button class="btn outline sm" type="button" data-b="" aria-pressed="${brush() === null}">${icon("eraser")}지우개</button></div>` : ""}
       <div class="tt">${HOURS.map((h) => `<div class="tt-row"><span class="h">${String(h).padStart(2, "0")}</span><div class="tt-cells">${
         Array.from({ length: SLOTS_PER_HOUR }, (_, p) => {
@@ -603,7 +603,7 @@ async function entryPanel(root, day, date, onWrittenChange) {
       const text = $("#comment", el).value;
       if (!text.trim()) return;
       const { error: err } = await sb.from("comments").insert({ entry_id: entry.id, content: text, user_id: uid });
-      if (err) { toast("댓글을 달지 못했어요.", "error"); return; }
+      if (err) { toast("댓글을 달지 못했습니다.", "error"); return; }
       commentsBlock(el);
     };
   }
@@ -644,7 +644,7 @@ function labelManager(kind, onDone) {
         <input type="color" value="${l.color}" aria-label="${esc(l.name)} 색상">
         <input class="input" value="${esc(l.name)}" aria-label="태그 이름">
         <button class="btn ghost sm danger" type="button">삭제</button></li>`).join("")
-      : '<li class="empty-hint">아직 태그가 없어요.</li>';
+      : '<li class="empty-hint">아직 태그가 없습니다.</li>';
     $$("li[data-id]", list).forEach((li) => {
       const id = li.dataset.id, l = state.labels.find((x) => x.id === id);
       const [color, name] = $$("input", li);
@@ -659,7 +659,7 @@ function labelManager(kind, onDone) {
     const [color, name] = $$(".label-add input", dlg);
     if (!name.value.trim()) return;
     const { error } = await sb.from("labels").insert({ kind, name: name.value.trim(), color: color.value });
-    if (error) { toast("추가하지 못했어요.", "error"); return; }
+    if (error) { toast("추가하지 못했습니다.", "error"); return; }
     name.value = "";
     await loadLabels(); draw();
   };
@@ -671,7 +671,7 @@ function labelManager(kind, onDone) {
 
 /* ---------- 목록 (검색, 타임라인 공용) ---------- */
 function entryList(entries, { thumbs = false } = {}) {
-  if (!entries.length) return '<p class="empty">일기가 없어요.</p>';
+  if (!entries.length) return '<p class="empty">일기가 없습니다.</p>';
   const byId = new Map(state.labels.map((l) => [l.id, l]));
   return `<ol class="list">${entries.map((e) => {
     const w = WEATHER.find((x) => x.id === e.weather);
@@ -709,11 +709,11 @@ function renderReports() {
           <div><span class="muted small">총 활동 시간</span><b style="font-size:24px">${durationText(r.totalMinutes)}</b></div></div>
         <section class="report-section"><h2 style="font-size:20px">감정 리포트</h2>
           ${r.moods.length ? `${moodChart(r)}<ul class="rows">${r.moods.map((m) => `<li><span style="display:inline-flex;align-items:center;gap:8px"><span class="swatch" style="background:${m.color}"></span>${esc(m.name)}</span><span class="muted">${m.count}일 · 평균 ${m.average}점</span></li>`).join("")}</ul>`
-            : '<p class="empty">이 달의 기분 기록이 없어요.</p>'}</section>
+            : '<p class="empty">이 달의 기분 기록이 없습니다.</p>'}</section>
         <section class="report-section"><h2 style="font-size:20px">활동 통계</h2>
           ${r.activity.length ? `<ul class="bars">${r.activity.map((a) => `<li><div class="lab"><span style="font-weight:600">${esc(a.name)}</span><span class="muted">${durationText(a.minutes)} · ${Math.round(a.minutes / r.totalMinutes * 100)}%</span></div>
             <div class="track"><span style="width:${a.minutes / r.totalMinutes * 100}%;background:${a.color}"></span></div></li>`).join("")}</ul>`
-            : '<p class="empty">이 달의 활동 기록이 없어요.</p>'}</section>`;
+            : '<p class="empty">이 달의 활동 기록이 없습니다.</p>'}</section>`;
     };
     $("main > p.muted")?.remove();
     main.insertAdjacentHTML("beforeend", `<div class="page-head"><label class="field">리포트 월<input class="input" type="month" id="month" value="${month}"></label></div><div class="report"></div>`);
@@ -817,7 +817,7 @@ async function route() {
 async function start() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     if (!window.__DIARY_TEST_CLIENT__) {
-      app.innerHTML = `<main class="auth"><div class="paper notice"><h2>연결 준비 중</h2><p>js/config.js에 Supabase 주소와 키를 넣으면 일기장이 열려요.</p></div></main>`;
+      app.innerHTML = `<main class="auth"><div class="paper notice"><h2>연결 준비 중</h2><p>js/config.js에 Supabase 주소와 키를 넣으면 일기장이 열립니다.</p></div></main>`;
       return;
     }
   }
@@ -836,7 +836,7 @@ async function start() {
     try { asked = Number(localStorage.getItem(RESET_FLAG)) || 0; } catch { /* 없음 */ }
     const reset = state.user && (recovery || Date.now() - asked < 3600 * 1000);
     history.replaceState(null, "", location.pathname + (reset ? "#/reset" : state.user ? "#/calendar" : "#/auth"));
-    if (!state.user) setTimeout(() => toast("링크가 만료됐거나 다른 브라우저에서 열렸어요. 링크를 요청한 브라우저에서 다시 해 주세요.", "error"), 300);
+    if (!state.user) setTimeout(() => toast("링크가 만료됐거나 다른 브라우저에서 열렸습니다. 링크를 요청한 브라우저에서 다시 해 주십시오.", "error"), 300);
   }
 
   sb.auth.onAuthStateChange((event, session) => {
