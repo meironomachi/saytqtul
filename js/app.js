@@ -1,10 +1,10 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612231937";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612260343";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   kstParts, yearMark, clockText, clockOffset, plainText, readingSlots, mergeReading,
-} from "./diary.js?v=202612231937";
-import { richEditor, toHtml } from "./richtext.js?v=202612231937";
+} from "./diary.js?v=202612260343";
+import { richEditor, toHtml } from "./richtext.js?v=202612260343";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -185,7 +185,6 @@ function renderAuth() {
   const draw = () => {
     app.innerHTML = `<a class="home-link" href="/" title="meiro.kr 처음으로">← MEIRO</a>${themeButton("corner")}<main class="auth"><div class="paper">
       <h1><a href="#/">일기장</a></h1>
-      <p class="muted small" style="text-align:center;margin:8px 0 0">${mode === "in" ? "다시 오신 걸 환영합니다" : "새 일기장을 만듭니다"}</p>
       <form id="auth-form">
         ${mode === "up" ? '<label class="field">닉네임<input class="input" id="nick" required autocomplete="nickname"></label>' : ""}
         <label class="field">이메일<input class="input" id="email" type="email" required autocomplete="email"></label>
@@ -228,7 +227,7 @@ const authCard = (title, sub, body) => `<a class="home-link" href="/" title="mei
 
 function renderFindId() {
   document.title = "아이디 찾기 — 일기장";
-  app.innerHTML = authCard("아이디(이메일) 찾기", "가입할 때 정한 닉네임을 넣으면, 그 닉네임으로 가입한 이메일을 일부 가려서 보여 드립니다.",
+  app.innerHTML = authCard("아이디(이메일) 찾기", "",
     `<form id="find-form"><label class="field">닉네임<input class="input" id="nick" required autocomplete="nickname"></label>
       <button class="btn primary" type="submit">찾기</button></form><div id="found"></div>`);
   $("#find-form").onsubmit = async (e) => {
@@ -242,7 +241,7 @@ function renderFindId() {
 
 function renderForgot() {
   document.title = "비밀번호 찾기 — 일기장";
-  app.innerHTML = authCard("비밀번호 찾기", "가입한 이메일로 새 비밀번호를 정하는 링크를 보내 드립니다. 메일의 링크는 <b>지금 이 브라우저</b>에서 열어 주십시오.",
+  app.innerHTML = authCard("비밀번호 찾기", "메일의 링크는 <b>지금 이 브라우저</b>에서 열어 주십시오.",
     `<form id="forgot-form"><label class="field">이메일<input class="input" id="email" type="email" required autocomplete="email"></label>
       <button class="btn primary" type="submit">링크 보내기</button></form><div id="sent"></div>`);
   $("#forgot-form").onsubmit = async (e) => {
