@@ -1,0 +1,8 @@
+{
+  // 배포 주소는 https://subway-live.<계정>.workers.dev
+  "name": "subway-live",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "observability": { "enabled": true }
+}
