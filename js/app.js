@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311826";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311827";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
-  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteCell, slotTime, inkOn,
+  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, inkOn,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311826";
-import { richEditor, toHtml } from "./richtext.js?v=202612311826";
+} from "./diary.js?v=202612311827";
+import { richEditor, toHtml } from "./richtext.js?v=202612311827";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -842,12 +842,14 @@ async function entryPanel(root, day, date, written, current) {
       $$(".tt-text", el).forEach((x) => x.remove());
       for (const b of blocks()) {
         if (!b.text.trim()) continue;
-        const { row, start, length } = noteCell(b);
-        const span = document.createElement("span");
-        span.className = "tt-text";
-        span.textContent = b.text;
-        span.style.cssText = `left:${start / SLOTS_PER_HOUR * 100}%;width:${length / SLOTS_PER_HOUR * 100}%;color:${inkOn(byId.get(b.labelId).color)}`;
-        $(`[data-h="${HOURS[row]}"] .tt-cells`, el).append(span);
+        const { row, rows, start, length } = noteBox(b);
+        const box = document.createElement("span"), word = document.createElement("span");
+        box.className = "tt-text";
+        word.textContent = b.text.trim();
+        word.style.setProperty("--ems", textEms(word.textContent));
+        box.append(word);
+        box.style.cssText = `left:${start / SLOTS_PER_HOUR * 100}%;width:${length / SLOTS_PER_HOUR * 100}%;height:${rows * 100}%;color:${inkOn(byId.get(b.labelId).color)}`;
+        $(`[data-h="${HOURS[row]}"] .tt-cells`, el).append(box);
       }
     };
     const drawNotes = () => {

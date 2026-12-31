@@ -246,16 +246,26 @@ export function trimTimeNotes(notes, before, after) {
   });
 }
 
-/** 메모를 적을 자리: 구간이 걸친 줄 가운데 가장 넓은 줄(같으면 앞줄) */
-export function noteCell({ from, to }) {
-  let best = { row: 0, start: 0, length: 0 };
-  for (let row = Math.floor(from / SLOTS_PER_HOUR); row <= Math.floor(to / SLOTS_PER_HOUR); row++) {
-    const start = Math.max(from, row * SLOTS_PER_HOUR);
-    const length = Math.min(to, row * SLOTS_PER_HOUR + SLOTS_PER_HOUR - 1) - start + 1;
-    if (length > best.length) best = { row, start: start % SLOTS_PER_HOUR, length };
+/** 메모를 적을 자리: 구간 안에서 가장 넓은 네모(같으면 가로로 긴 쪽). 왼쪽 표와 오른쪽 표에 걸치지는 않음 */
+export function noteBox({ from, to }) {
+  const N = SLOTS_PER_HOUR, half = HOURS.length / 2;
+  const first = Math.floor(from / N), last = Math.floor(to / N);
+  let best = { row: 0, rows: 0, start: 0, length: 0 };
+  for (let row = first; row <= last; row++) {
+    let start = 0, end = N;
+    for (let r = row; r <= last && Math.floor(r / half) === Math.floor(row / half); r++) {
+      start = Math.max(start, from - r * N);
+      end = Math.min(end, to - r * N + 1);
+      const rows = r - row + 1, length = end - start;
+      if (length <= 0) break;
+      const area = rows * length, top = best.rows * best.length;
+      if (area > top || (area === top && length > best.length)) best = { row, rows, start, length };
+    }
   }
   return best;
 }
+/** 글자 폭 어림(글자 크기의 몇 배인지). 한글·한자는 1, 나머지는 0.6 */
+export const textEms = (s) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 0x2e7f ? 1 : 0.6), 0);
 
 export const slotTime = (slot) => `${String((START_HOUR + Math.floor(slot / SLOTS_PER_HOUR)) % 24).padStart(2, "0")}:${slot % SLOTS_PER_HOUR}0`;
 

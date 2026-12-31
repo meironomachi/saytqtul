@@ -305,7 +305,9 @@ textarea.lined { display: block; width: 100%; padding: 0 4px; border: 0; backgro
 .tt-cells button { height: 28px; min-width: 0; padding: 0; border: 0; border-radius: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: none; cursor: pointer; }
 .tt-row:nth-child(3n + 1) .tt-cells button { border-bottom-color: var(--line); }
 .tt-cells button[aria-disabled="true"] { cursor: default; }
-.tt-text { position: absolute; inset: 0 auto 0 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 28px; pointer-events: none; }
+/* 색칠 위 메모: 칸 한가운데에, 칸 크기와 글자 수에 맞춰 크게 */
+.tt-text { position: absolute; z-index: 1; top: 0; display: flex; align-items: center; justify-content: center; container-type: size; overflow: hidden; pointer-events: none; }
+.tt-text span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; line-height: 1.2; font-size: clamp(10px, min(72cqh, 90cqw / var(--ems)), 34px); }
 .time-notes { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px 24px; }
 .time-notes:empty { display: none; }
 @media (min-width: 640px) { .time-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

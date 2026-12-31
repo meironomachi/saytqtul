@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, monthCells, ymd, isDay, safeColor,
-  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteCell, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
+  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
 
 test("기분 태그는 최대 5개", () => {
   let m = [];
@@ -130,7 +130,9 @@ test("색칠 메모: 같은 색도 메모가 끝나는 곳에서 나뉘고, 지�
   assert.deepEqual(trimTimeNotes(notes, table, paintRange(table, 0, 1, null)), [{ from: 2, to: 5, text: "빨래" }]);
   assert.deepEqual(trimTimeNotes(notes, table, paintRange(table, 2, 3, "walk")), [{ from: 0, to: 1, text: "빨래" }]);
   assert.deepEqual(trimTimeNotes(notes, table, paintRange(table, 0, 11, "home")), notes);
-  assert.deepEqual(noteCell({ from: 5, to: 9 }), { row: 1, start: 0, length: 4 });
+  assert.deepEqual(noteBox({ from: 5, to: 9 }), { row: 1, rows: 1, start: 0, length: 4 });
+  assert.deepEqual(noteBox({ from: 107, to: 149 - 6 }), { row: 18, rows: 6, start: 0, length: 6 }); // 23:50~06:00 취침
+  assert.deepEqual(noteBox({ from: 66, to: 95 }), { row: 12, rows: 4, start: 0, length: 6 }); // 두 표에 걸친 구간
   assert.equal(slotTime(109), "00:10");
 });
 
