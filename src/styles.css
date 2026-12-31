@@ -203,3 +203,8 @@
   background-attachment: local;
   line-height: 32px;
 }
+
+/* 책장 선반: 책 한 줄(15rem)마다 판자 하나 */
+@utility shelf {
+  background-image: repeating-linear-gradient(transparent 0 14.25rem, var(--tab-3) 14.25rem 14.4rem, var(--tab-2) 14.4rem 15rem);
+}

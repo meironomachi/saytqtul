@@ -36,6 +36,13 @@
       "when": 1798740000000,
       "tag": "0004_paper_format",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798750000000,
+      "tag": "0005_diary_books",
+      "breakpoints": true
     }
   ]
 }

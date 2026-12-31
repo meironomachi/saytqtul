@@ -235,3 +235,20 @@ export function paintRange(t: Timetable, from: number, to: number, labelId: stri
 export function durationText(minutes: number) {
   return `${Math.floor(minutes / 60)}시간 ${minutes % 60}분`;
 }
+
+export function isMonth(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+}
+
+/** 책장에 꽂을 달: 가장 이른 기록부터 이번 달까지 빠짐없이. 이번 달 이후는 기록이 있는 달까지만. */
+export function shelfMonths(recorded: string[], thisMonth: string): string[] {
+  const all = [...recorded, thisMonth].sort();
+  const last = all.at(-1) ?? thisMonth;
+  const months: string[] = [];
+  for (let m = all[0] ?? thisMonth; m <= last; ) {
+    months.push(m);
+    const [y, n] = m.split("-").map(Number) as [number, number];
+    m = n === 12 ? `${y + 1}-01` : `${y}-${String(n + 1).padStart(2, "0")}`;
+  }
+  return months;
+}

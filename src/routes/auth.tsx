@@ -31,10 +31,10 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/calendar", replace: true });
+      if (data.session) navigate({ to: "/", replace: true });
     });
     const { data } = supabase.auth.onAuthStateChange((_e, session) => {
-      if (session) navigate({ to: "/calendar", replace: true });
+      if (session) navigate({ to: "/", replace: true });
     });
     return () => data.subscription.unsubscribe();
   }, [navigate]);

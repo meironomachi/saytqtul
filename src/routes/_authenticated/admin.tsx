@@ -42,7 +42,7 @@ function AdminPage() {
       <header className="mb-8 flex items-center justify-between">
         <h1 className="text-3xl font-bold">가입 승인</h1>
         <Button asChild variant="ghost" size="sm">
-          <Link to="/">目次로</Link>
+          <Link to="/">책장으로</Link>
         </Button>
       </header>
       <ul className="divide-y rounded-2xl border">

@@ -4,13 +4,14 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-export function DiaryCalendar({ selected, written, onSelect }: { selected?: Date; written?: Date[]; onSelect: (d: Date) => void }) {
+export function DiaryCalendar({ selected, month, written, onSelect }: { selected?: Date; month?: Date; written?: Date[]; onSelect: (d: Date) => void }) {
   return (
     <Calendar
       mode="single"
       locale={ko}
       weekStartsOn={1}
       selected={selected}
+      {...(month ? { month, hideNavigation: true, showOutsideDays: false } : {})}
       {...(selected ? { defaultMonth: selected } : {})}
       onSelect={(d) => d && onSelect(d)}
       modifiers={{ written: written ?? [] }}

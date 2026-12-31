@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, normalizePage, isPageEmpty, sleepHours, normalizeHabits, toggleDay, searchMemos, timeBlocks, setTimeNote, trimTimeNotes, noteCell, slotTime, type DiaryRecord } from "@/lib/diary";
+import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, normalizePage, isPageEmpty, sleepHours, normalizeHabits, toggleDay, searchMemos, shelfMonths, timeBlocks, setTimeNote, trimTimeNotes, noteCell, slotTime, type DiaryRecord } from "@/lib/diary";
 
 describe("diary rules", () => {
   it("allows at most 5 mood tags", () => {
@@ -114,5 +114,16 @@ describe("notes on painted time", () => {
     expect(noteCell({ from: 5, to: 9 })).toEqual({ row: 1, start: 0, length: 4 });
     expect(slotTime(0)).toBe("06:00");
     expect(slotTime(109)).toBe("00:10");
+  });
+});
+
+describe("bookshelf", () => {
+  it("adds a book for every month up to the current one", () => {
+    expect(shelfMonths([], "2026-12")).toEqual(["2026-12"]);
+    expect(shelfMonths(["2026-12"], "2027-01")).toEqual(["2026-12", "2027-01"]);
+    expect(shelfMonths(["2026-10", "2026-12"], "2027-01")).toEqual(["2026-10", "2026-11", "2026-12", "2027-01"]);
+  });
+  it("keeps a later month only when it has records", () => {
+    expect(shelfMonths(["2027-02"], "2027-01")).toEqual(["2027-01", "2027-02"]);
   });
 });

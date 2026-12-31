@@ -46,6 +46,27 @@ export type Database = {
           },
         ]
       }
+      diary_books: {
+        Row: {
+          month: string
+          since: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          month: string
+          since?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          month?: string
+          since?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       entries: {
         Row: {
           content: string

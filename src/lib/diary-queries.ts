@@ -46,3 +46,26 @@ export function entryDatesOptions(userId: string) {
     },
   });
 }
+
+/** 습관표를 적은 달 */
+export function habitMonthListOptions(userId: string) {
+  return queryOptions({
+    queryKey: ["habit-months", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("habit_months").select("month").eq("user_id", userId);
+      if (error) throw error;
+      return (data ?? []).map((r) => r.month);
+    },
+  });
+}
+
+export function sinceOptions(userId: string, month: string) {
+  return queryOptions({
+    queryKey: ["since", userId, month],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("diary_books").select("since").eq("user_id", userId).eq("month", month).maybeSingle();
+      if (error) throw error;
+      return data?.since ?? "";
+    },
+  });
+}

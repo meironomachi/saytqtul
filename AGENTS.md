@@ -17,3 +17,4 @@
 - Site layout mirrors the paper diary (内緒鳴書: 目次/日記/習慣/메모); entries.title is 오늘의 한 줄, entries.content is the 모눈, and the other boxes live in entries.page jsonb read through normalizePage(); why: old entries stay valid without backfill.
 - Notes on painted time are slot ranges in entries.page.timeNotes, trimmed whenever slots are repainted or erased; why: timetable must stay slot -> label so activity statistics keep working.
 - habit_months and memos autosave via useAutosave; diary entries keep the explicit save plus local draft.
+- / is the bookshelf (one book per month, derived from the earliest record through the current month, never stored); /book/$month is that book's cover and 目次, and the tabs carry the open month in the URL; diary_books stores only the hand-typed since date; why: next month appears without a job.

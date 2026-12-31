@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/button";
 import { AutosaveText, Chip, LoadError, PageTitle } from "@/components/diary/Book";
 import { useAutosave } from "@/hooks/use-autosave";
 import { habitMonthOptions } from "@/lib/diary-queries";
-import { toggleDay, type Habit, type HabitMonth } from "@/lib/diary";
+import { isMonth, toggleDay, type Habit, type HabitMonth } from "@/lib/diary";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/habits")({
   validateSearch: (search: Record<string, unknown>): { month?: string } => {
-    const value = search['month'];
-    return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? { month: value } : {};
+    return isMonth(search['month']) ? { month: search['month'] } : {};
   },
   head: () => ({ meta: [{ title: "習慣 — 内緒鳴書" }, { name: "description", content: "한 달의 습관을 동그라미로 채워요" }] }),
   component: HabitsPage,
@@ -52,6 +51,7 @@ function HabitSheet({ userId, month, data }: { userId: string; month: string; da
     const { error } = await supabase.from("habit_months").upsert({ user_id: userId, month, habits: value.habits, review: value.review, updated_at: new Date().toISOString() });
     if (error) throw error;
     void qc.invalidateQueries({ queryKey: ["habit-month", userId, month] });
+    void qc.invalidateQueries({ queryKey: ["habit-months", userId] });
   });
   // 다른 기기에서 바뀐 내용은 여기서 적고 있지 않을 때만 받아들인다.
   useEffect(() => { if (!busy()) setSheet(data); }, [data, busy]);

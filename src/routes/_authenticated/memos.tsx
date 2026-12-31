@@ -11,43 +11,54 @@ import { DateBoxes } from "@/components/diary/DateBoxes";
 import { GridPaper } from "@/components/diary/GridPaper";
 import { MemoList } from "@/components/diary/MemoList";
 import { useAutosave } from "@/hooks/use-autosave";
+import { useToday } from "@/hooks/use-today";
 import { memosOptions } from "@/lib/diary-queries";
-import type { Memo } from "@/lib/diary";
+import { isMonth, type Memo } from "@/lib/diary";
 
 export const Route = createFileRoute("/_authenticated/memos")({
-  validateSearch: (search: Record<string, unknown>): { id?: string } => {
-    const value = search['id'];
-    return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value) ? { id: value } : {};
+  validateSearch: (search: Record<string, unknown>): { month?: string; id?: string } => {
+    const id = search['id'];
+    return {
+      ...(isMonth(search['month']) ? { month: search['month'] } : {}),
+      ...(typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) ? { id } : {}),
+    };
   },
   head: () => ({ meta: [{ title: "메모 — 内緒鳴書" }, { name: "description", content: "모눈과 줄에 적는 메모" }] }),
   component: MemosPage,
 });
 
-const blank = (id: string): Memo => ({ id, memo_date: format(new Date(), "yyyy-MM-dd"), content: "", notes: "" });
-
 function MemosPage() {
+  const { month } = Route.useSearch();
+  const today = useToday();
+  const open = month ?? today.slice(0, 7);
+  return <MonthMemos key={open} month={open} today={today} />;
+}
+
+function MonthMemos({ month, today }: { month: string; today: string }) {
   const { user } = Route.useRouteContext();
   const { id: opened } = Route.useSearch();
   const navigate = useNavigate();
   const { data: memos, isError, refetch } = useQuery(memosOptions(user.id));
-  const [fresh, setFresh] = useState(() => blank(crypto.randomUUID()));
+  const [freshId, setFreshId] = useState(() => crypto.randomUUID() as string);
 
   function openNew() {
-    setFresh(blank(crypto.randomUUID()));
-    navigate({ to: "/memos", search: {} });
+    setFreshId(crypto.randomUUID());
+    navigate({ to: "/memos", search: { month } });
   }
 
   if (isError && !memos) return <LoadError onRetry={() => refetch()} />;
   if (!memos) return null;
-  const id = opened ?? fresh.id;
+  const id = opened ?? freshId;
   const saved = memos.find((m) => m.id === id);
+  const list = memos.filter((m) => m.memo_date.startsWith(month));
+  const blank: Memo = { id, memo_date: today.startsWith(month) ? today : `${month}-01`, content: "", notes: "" };
   return (
     <>
-      <MemoSheet key={id} userId={user.id} data={saved ?? { ...fresh, id }} exists={!!saved} onNew={openNew} />
-      {memos.length > 0 && (
+      <MemoSheet key={id} userId={user.id} data={saved ?? blank} exists={!!saved} onNew={openNew} />
+      {list.length > 0 && (
         <section className="border-t border-dashed border-line/60 p-5 sm:p-7">
-          <Chip>적어 둔 메모 {memos.length}</Chip>
-          <MemoList memos={memos} current={id} />
+          <Chip>{Number(month.slice(5))}월의 메모 {list.length}</Chip>
+          <MemoList memos={list} current={id} />
         </section>
       )}
     </>
