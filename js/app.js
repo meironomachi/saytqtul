@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311827";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311835";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
   normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, inkOn,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311827";
-import { richEditor, toHtml } from "./richtext.js?v=202612311827";
+} from "./diary.js?v=202612311835";
+import { richEditor, toHtml } from "./richtext.js?v=202612311835";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -185,6 +185,19 @@ function calendarGrid(month, written, selected = "") {
     }).join("")}</div>`;
 }
 
+/** 열린 달력이 화면 밖으로 나가면 나간 만큼 안쪽으로 옮김 */
+function placePops() {
+  $$("details.datepick[open] .pop").forEach((pop) => {
+    pop.style.transform = "";
+    const r = pop.getBoundingClientRect(), gap = 8;
+    const width = document.documentElement.clientWidth, height = window.visualViewport?.height ?? innerHeight;
+    const x = Math.max(gap - r.left, Math.min(0, width - gap - r.right));
+    const y = Math.max(gap - r.top, Math.min(0, height - gap - r.bottom));
+    pop.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  });
+}
+window.addEventListener("resize", placePops);
+
 /** □年 □月 □日. 누르면 달력이 열림 */
 function dateBoxes(host, day, written, onPick) {
   const [y, m, d] = day.split("-").map(Number);
@@ -193,8 +206,10 @@ function dateBoxes(host, day, written, onPick) {
   const pop = $(".pop", host);
   const draw = () => {
     pop.innerHTML = `<div class="cal-head"><button class="btn ghost sm" type="button" data-m="-1" aria-label="이전 달">${icon("left")}</button><span>${month}</span><button class="btn ghost sm" type="button" data-m="1" aria-label="다음 달">${icon("right")}</button></div>${calendarGrid(month, written, day)}`;
+    placePops();
   };
   draw();
+  $("details", host).addEventListener("toggle", placePops);
   pop.onclick = (e) => {
     const b = e.target.closest("button");
     if (b?.dataset.m) { month = addMonths(month, Number(b.dataset.m)); draw(); }
