@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "가입 승인 — 일기장" },
+      { title: "가입 승인 — 内緒鳴書" },
       { name: "description", content: "가입 요청을 승인하거나 취소해요" },
-      { property: "og:title", content: "가입 승인 — 일기장" },
+      { property: "og:title", content: "가입 승인 — 内緒鳴書" },
       { property: "og:description", content: "가입 요청을 승인하거나 취소해요" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -38,14 +38,14 @@ function AdminPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8 sm:py-10">
       <header className="mb-8 flex items-center justify-between">
         <h1 className="text-3xl font-bold">가입 승인</h1>
         <Button asChild variant="ghost" size="sm">
-          <Link to="/calendar">달력으로</Link>
+          <Link to="/">目次로</Link>
         </Button>
       </header>
-      <ul className="paper divide-y">
+      <ul className="divide-y rounded-2xl border">
         {!isLoading && people.length === 0 && (
           <li className="p-6 text-center text-muted-foreground">관리자만 볼 수 있는 화면이에요.</li>
         )}
@@ -69,6 +69,6 @@ function AdminPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

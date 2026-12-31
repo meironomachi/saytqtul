@@ -38,12 +38,10 @@ export function Photos({ userId, paths, onChange, readOnly }: { userId: string; 
     onChange?.(paths.filter((x) => x !== p));
   }
 
-  if (readOnly && paths.length === 0) return null;
-
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-bold">사진</h3>
+    <div className={`flex min-h-48 flex-col gap-3 rounded-2xl border-2 border-dashed border-line/70 p-4 ${paths.length ? "" : "items-center justify-center"}`}>
+      <div className={`flex items-center gap-3 ${paths.length ? "justify-between" : "flex-col"}`}>
+        <h2 className="text-sm text-muted-foreground">寫眞 · 스티커</h2>
         {!readOnly && (
           <>
             <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => upload(e.target.files)} />
@@ -54,9 +52,9 @@ export function Photos({ userId, paths, onChange, readOnly }: { userId: string; 
         )}
       </div>
       {paths.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2">
           {paths.map((p) => (
-            <div key={p} className="group relative aspect-square overflow-hidden rounded-lg bg-muted">
+            <div key={p} className={`relative aspect-square overflow-hidden rounded-lg bg-muted ${paths.length === 1 ? "col-span-2" : ""}`}>
               {urls[p] && (
                 <a href={urls[p]} target="_blank" rel="noreferrer">
                   <img src={urls[p]} alt="첨부 사진" className="h-full w-full object-cover" />

@@ -22,7 +22,6 @@ export function ThemeToggle() {
       size="icon"
       onClick={toggle}
       aria-label={dark ? "밝은 화면으로" : "어두운 화면으로"}
-      className="fixed bottom-5 right-5 z-50 rounded-full border bg-card shadow-sm"
     >
       {dark ? <Sun /> : <Moon />}
     </Button>

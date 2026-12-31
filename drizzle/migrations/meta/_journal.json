@@ -29,6 +29,13 @@
       "when": 1792731596146,
       "tag": "0003_entry_weather",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798740000000,
+      "tag": "0004_paper_format",
+      "breakpoints": true
     }
   ]
 }

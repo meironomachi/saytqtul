@@ -10,7 +10,7 @@ export function MoodEditor({ labels, moods, onChange, readOnly }: { labels: Labe
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold">오늘의 기분 {!readOnly && <span className="text-xs font-normal text-muted-foreground">({moods.length}/{MAX_MOODS})</span>}</h3>
+        <h2 className="font-bold">기분 태그 {!readOnly && <span className="text-xs font-normal text-muted-foreground">({moods.length}/{MAX_MOODS})</span>}</h2>
         {!readOnly && <LabelManager kind="mood" buttonLabel="기분 태그 관리" title="기분 태그 관리" />}
       </div>
       {!readOnly && (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, type DiaryRecord } from "@/lib/diary";
+import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, normalizePage, isPageEmpty, sleepHours, normalizeHabits, toggleDay, searchMemos, timeBlocks, setTimeNote, trimTimeNotes, noteCell, slotTime, type DiaryRecord } from "@/lib/diary";
 
 describe("diary rules", () => {
   it("allows at most 5 mood tags", () => {
@@ -18,9 +18,9 @@ describe("diary rules", () => {
 });
 
 const entries: DiaryRecord[] = [
-  { id: "1", entry_date: "2026-10-22", title: "산책", content: "공원에서 행복한 하루", moods: [{ label_id: "happy", score: 80 }], timetable: { 0: "walk", 1: "walk" }, photos: [], weather: "sunny" },
-  { id: "2", entry_date: "2026-10-23", title: "독서", content: "책을 읽었다", moods: [{ label_id: "happy", score: 40 }], timetable: { 5: "walk" }, photos: [], weather: null },
-  { id: "3", entry_date: "2026-11-01", title: "다음 달", content: "공원", moods: [], timetable: {}, photos: [], weather: null },
+  { id: "1", entry_date: "2026-10-22", title: "산책", content: "공원에서 행복한 하루", moods: [{ label_id: "happy", score: 80 }], timetable: { 0: "walk", 1: "walk" }, photos: [], weather: "sunny", page: normalizePage(null) },
+  { id: "2", entry_date: "2026-10-23", title: "독서", content: "책을 읽었다", moods: [{ label_id: "happy", score: 40 }], timetable: { 5: "walk" }, photos: [], weather: null, page: normalizePage(null) },
+  { id: "3", entry_date: "2026-11-01", title: "다음 달", content: "공원", moods: [], timetable: {}, photos: [], weather: null, page: normalizePage(null) },
 ];
 
 describe("diary additions", () => {
@@ -57,5 +57,62 @@ describe("diary additions", () => {
     expect(paintRange({}, 2, 5, "walk")).toEqual({ 2: "walk", 3: "walk", 4: "walk", 5: "walk" });
     expect(paintRange({}, 5, 2, "walk")).toEqual({ 2: "walk", 3: "walk", 4: "walk", 5: "walk" });
     expect(paintRange({ 1: "walk", 2: "walk", 3: "walk" }, 2, 3, null)).toEqual({ 1: "walk" });
+  });
+});
+
+describe("paper format", () => {
+  it("fills missing or malformed page data with an empty form", () => {
+    expect(isPageEmpty(normalizePage(undefined))).toBe(true);
+    const p = normalizePage({ rating: "??", sleepStart: 99, gratitude: ["a"], todos: [{ text: "b", done: true }], memo: 3 });
+    expect(p).toEqual({ rating: null, sleepStart: null, sleepEnd: null, gratitude: ["a", "", ""], todos: [{ text: "b", done: true }, { text: "", done: false }, { text: "", done: false }], memo: "", timeNotes: [] });
+  });
+  it("counts sleep across midnight", () => {
+    expect(sleepHours({ sleepStart: 23.5, sleepEnd: 7 })).toBe(7.5);
+    expect(sleepHours({ sleepStart: 1, sleepEnd: 8 })).toBe(7);
+    expect(sleepHours({ sleepStart: null, sleepEnd: 8 })).toBeNull();
+  });
+  it("restores drafts written before the paper format", () => {
+    const { page: _page, ...old } = entries[0]!;
+    expect(readDraft(JSON.stringify({ updatedAt: 1, fields: old }))?.page).toEqual(normalizePage(null));
+  });
+  it("search also finds gratitude, todo and memo text", () => {
+    const e = { ...entries[1]!, page: normalizePage({ gratitude: ["따뜻한 커피"] }) };
+    expect(searchEntries([e], "커피").length).toBe(1);
+    expect(searchMemos([{ id: "m", memo_date: "2026-10-01", content: "책 목록", notes: "" }], "목록", "2026-10-02")).toEqual([]);
+  });
+  it("habit sheet always has ten rows and toggles days", () => {
+    const rows = normalizeHabits([{ name: "물", days: [3] }]);
+    expect(rows.length).toBe(10);
+    expect(toggleDay(rows[0]!, 1).days).toEqual([1, 3]);
+    expect(toggleDay(rows[0]!, 3).days).toEqual([]);
+  });
+  it("report averages sleep and counts ratings", () => {
+    const e = { ...entries[0]!, page: normalizePage({ rating: "best", sleepStart: 0, sleepEnd: 7 }) };
+    const r = monthlyReport([e, entries[1]!], "2026-10", []);
+    expect(r.averageSleep).toBe(7);
+    expect(r.ratings[0]).toMatchObject({ id: "best", count: 1 });
+  });
+});
+
+describe("notes on painted time", () => {
+  const table = paintRange({}, 0, 11, "home");
+  const notes = setTimeNote([], { from: 0, to: 5 }, "빨래");
+  it("splits a same-colour run where a note ends", () => {
+    expect(timeBlocks(table, notes)).toEqual([
+      { from: 0, to: 5, labelId: "home", text: "빨래" },
+      { from: 6, to: 11, labelId: "home", text: "" },
+    ]);
+    expect(timeBlocks(table, []).length).toBe(1);
+  });
+  it("keeps the note on what remains after erasing or repainting", () => {
+    expect(trimTimeNotes(notes, table, paintRange(table, 0, 1, null))).toEqual([{ from: 2, to: 5, text: "빨래" }]);
+    expect(trimTimeNotes(notes, table, paintRange(table, 2, 3, "walk"))).toEqual([{ from: 0, to: 1, text: "빨래" }]);
+    expect(trimTimeNotes(notes, table, paintRange(table, 0, 5, null))).toEqual([]);
+    expect(trimTimeNotes(notes, table, paintRange(table, 0, 11, "home"))).toEqual(notes);
+  });
+  it("writes the note on the widest row of the block", () => {
+    expect(noteCell({ from: 5, to: 9 })).toEqual({ row: 1, start: 0, length: 4 });
+    expect(slotTime(0)).toBe("06:00");
+    expect(slotTime(109)).toBe("00:10");
   });
 });

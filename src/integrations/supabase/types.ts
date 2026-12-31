@@ -53,6 +53,7 @@ export type Database = {
           entry_date: string
           id: string
           moods: Json
+          page: Json
           photos: string[]
           timetable: Json
           title: string
@@ -66,6 +67,7 @@ export type Database = {
           entry_date: string
           id?: string
           moods?: Json
+          page?: Json
           photos?: string[]
           timetable?: Json
           title?: string
@@ -79,12 +81,37 @@ export type Database = {
           entry_date?: string
           id?: string
           moods?: Json
+          page?: Json
           photos?: string[]
           timetable?: Json
           title?: string
           updated_at?: string
           user_id?: string
           weather?: string | null
+        }
+        Relationships: []
+      }
+      habit_months: {
+        Row: {
+          habits: Json
+          month: string
+          review: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          habits?: Json
+          month: string
+          review?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          habits?: Json
+          month?: string
+          review?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -111,6 +138,36 @@ export type Database = {
           id?: string
           kind?: string
           name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      memos: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          memo_date: string
+          notes: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          memo_date: string
+          notes?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          memo_date?: string
+          notes?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []

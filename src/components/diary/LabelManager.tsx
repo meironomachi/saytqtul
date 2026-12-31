@@ -36,7 +36,7 @@ function KindList({ kind }: { kind: "mood" | "activity" }) {
   const { data = [] } = useLabels();
   const list = data.filter((l) => l.kind === kind);
   const [name, setName] = useState("");
-  const [color, setColor] = useState("#0031B0");
+  const [color, setColor] = useState("#BC9A76");
   const refresh = () => qc.invalidateQueries({ queryKey: ["labels"] });
 
   async function add() {

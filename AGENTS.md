@@ -14,3 +14,6 @@
 - Private archive views use browser-client query options under the authenticated layout; why: search and reports must retain owner-only access without server logic.
 - Local entry drafts are scoped by user and date, restored only when newer than the saved entry, and cleared after save or discard; why: drafts must not cross accounts or overwrite newer saved work.
 - Weather is an optional entry field and analytics aggregate mood tags and activity labels separately; why: existing entries remain compatible and distinct kinds stay meaningful.
+- Site layout mirrors the paper diary (内緒鳴書: 目次/日記/習慣/메모); entries.title is 오늘의 한 줄, entries.content is the 모눈, and the other boxes live in entries.page jsonb read through normalizePage(); why: old entries stay valid without backfill.
+- Notes on painted time are slot ranges in entries.page.timeNotes, trimmed whenever slots are repainted or erased; why: timetable must stay slot -> label so activity statistics keep working.
+- habit_months and memos autosave via useAutosave; diary entries keep the explicit save plus local draft.

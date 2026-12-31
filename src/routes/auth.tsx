@@ -10,9 +10,9 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "로그인 — 일기장" },
+      { title: "로그인 — 内緒鳴書" },
       { name: "description", content: "일기장에 로그인하거나 가입하세요" },
-      { property: "og:title", content: "로그인 — 일기장" },
+      { property: "og:title", content: "로그인 — 内緒鳴書" },
       { property: "og:description", content: "일기장에 로그인하거나 가입하세요" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -65,10 +65,10 @@ function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <div className="paper w-full max-w-sm p-8">
+    <main className="flex min-h-screen items-center justify-center px-6 py-10">
+      <div className="w-full max-w-md rounded-3xl bg-panel p-4 shadow-paper"><div className="rounded-2xl border border-dashed border-line p-6 sm:p-8">
         <Link to="/" className="block text-center text-4xl font-bold">
-          일기장
+          内緒鳴書
         </Link>
         <p className="mt-2 text-center text-sm text-muted-foreground">
           {mode === "in" ? "다시 오신 걸 환영해요" : "새 일기장을 만들어요"}
@@ -77,16 +77,17 @@ function AuthPage() {
           {mode === "up" && (
             <div className="space-y-1.5">
               <Label htmlFor="nick">닉네임</Label>
-              <Input id="nick" value={nickname} onChange={(e) => setNickname(e.target.value)} required />
+              <Input className="bg-card" id="nick" value={nickname} onChange={(e) => setNickname(e.target.value)} required />
             </div>
           )}
           <div className="space-y-1.5">
             <Label htmlFor="email">이메일</Label>
-            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input className="bg-card" id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pw">비밀번호</Label>
             <Input
+              className="bg-card"
               id="pw"
               type="password"
               minLength={6}
@@ -102,7 +103,7 @@ function AuthPage() {
         <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
           <div className="h-px flex-1 bg-border" />또는<div className="h-px flex-1 bg-border" />
         </div>
-        <Button variant="outline" className="w-full" onClick={google}>
+        <Button variant="outline" className="w-full bg-card" onClick={google}>
           구글로 계속하기
         </Button>
         <button
@@ -112,7 +113,7 @@ function AuthPage() {
         >
           {mode === "in" ? "계정이 없나요? 가입하기" : "이미 계정이 있나요? 로그인"}
         </button>
-      </div>
+      </div></div>
     </main>
   );
 }

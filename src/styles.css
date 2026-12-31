@@ -62,81 +62,108 @@
   --font-serif: var(--font-serif);
   --font-sans: var(--font-sans);
   --shadow-paper: var(--shadow-paper);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-grid: var(--grid);
+  --color-tab-1: var(--tab-1);
+  --color-tab-2: var(--tab-2);
+  --color-tab-3: var(--tab-3);
+  --color-tab-4: var(--tab-4);
+  --color-tab-foreground: var(--tab-foreground);
+  --color-tab-4-foreground: var(--tab-4-foreground);
 }
 
 :root {
   --radius: 0.75rem;
-  --font-serif: "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  --font-sans: "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.22 0.02 264);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.02 264);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.02 264);
-  --primary: oklch(0.37 0.19 264);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.96 0.01 264);
-  --secondary-foreground: oklch(0.3 0.08 264);
-  --muted: oklch(0.965 0.006 264);
-  --muted-foreground: oklch(0.52 0.02 264);
-  --accent: oklch(0.94 0.03 264);
-  --accent-foreground: oklch(0.37 0.19 264);
-  --destructive: oklch(0.577 0.245 27.325);
+  --font-sans: "Gowun Batang", "Klee One", "Nanum Myeongjo", serif;
+  --font-serif: "Gowun Batang", "Klee One", "Nanum Myeongjo", serif;
+  --background: oklch(0.966 0.013 82);
+  --foreground: oklch(0.408 0.043 57);
+  --card: oklch(0.994 0.007 89);
+  --card-foreground: oklch(0.408 0.043 57);
+  --popover: oklch(0.994 0.007 89);
+  --popover-foreground: oklch(0.408 0.043 57);
+  --primary: oklch(0.500 0.055 62);
+  --primary-foreground: oklch(0.994 0.007 89);
+  --secondary: oklch(0.920 0.028 79);
+  --secondary-foreground: oklch(0.408 0.043 57);
+  --muted: oklch(0.920 0.028 79);
+  --muted-foreground: oklch(0.490 0.044 60);
+  --accent: oklch(0.945 0.020 80);
+  --accent-foreground: oklch(0.408 0.043 57);
+  --destructive: oklch(0.530 0.150 30);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.91 0.01 264);
-  --input: oklch(0.91 0.01 264);
-  --ring: oklch(0.37 0.19 264);
-  --chart-1: oklch(0.37 0.19 264);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.22 0.02 264);
-  --sidebar-primary: oklch(0.37 0.19 264);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.96 0.01 264);
-  --sidebar-accent-foreground: oklch(0.3 0.08 264);
-  --sidebar-border: oklch(0.91 0.01 264);
-  --sidebar-ring: oklch(0.37 0.19 264);
-  --shadow-paper: 0 1px 2px oklch(0.22 0.02 264 / 0.04), 0 12px 32px -16px oklch(0.37 0.19 264 / 0.18);
+  --border: oklch(0.885 0.028 76);
+  --input: oklch(0.798 0.055 76);
+  --ring: oklch(0.500 0.055 62);
+  --chart-1: oklch(0.605 0.061 64);
+  --chart-2: oklch(0.708 0.064 68);
+  --chart-3: oklch(0.600 0.060 130);
+  --chart-4: oklch(0.600 0.090 35);
+  --chart-5: oklch(0.560 0.050 230);
+  --sidebar: oklch(0.994 0.007 89);
+  --sidebar-foreground: oklch(0.408 0.043 57);
+  --sidebar-primary: oklch(0.500 0.055 62);
+  --sidebar-primary-foreground: oklch(0.994 0.007 89);
+  --sidebar-accent: oklch(0.945 0.020 80);
+  --sidebar-accent-foreground: oklch(0.408 0.043 57);
+  --sidebar-border: oklch(0.885 0.028 76);
+  --sidebar-ring: oklch(0.500 0.055 62);
+  --panel: oklch(0.920 0.028 79);
+  --line: oklch(0.798 0.055 76);
+  --grid: oklch(0.920 0.021 75);
+  --tab-1: oklch(0.869 0.040 77);
+  --tab-2: oklch(0.798 0.055 76);
+  --tab-3: oklch(0.708 0.064 68);
+  --tab-4: oklch(0.605 0.061 64);
+  --tab-foreground: oklch(0.340 0.040 57);
+  --tab-4-foreground: oklch(0.994 0.007 89);
+  --shadow-paper: 0 1px 2px oklch(0.408 0.043 57 / 0.06), 0 16px 40px -24px oklch(0.408 0.043 57 / 0.35);
 }
 
 .dark {
-  --background: oklch(0.231 0 0);
-  --foreground: oklch(0.94 0 0);
-  --card: oklch(0.27 0 0);
-  --card-foreground: oklch(0.94 0 0);
-  --popover: oklch(0.27 0 0);
-  --popover-foreground: oklch(0.94 0 0);
-  --primary: oklch(0.7 0.14 264);
-  --primary-foreground: oklch(0.2 0.03 264);
-  --secondary: oklch(0.31 0 0);
-  --secondary-foreground: oklch(0.94 0 0);
-  --muted: oklch(0.31 0 0);
-  --muted-foreground: oklch(0.7 0 0);
-  --accent: oklch(0.33 0.05 264);
-  --accent-foreground: oklch(0.85 0.08 264);
-  --destructive: oklch(0.704 0.191 22.216);
+  --background: oklch(0.200 0.012 60);
+  --foreground: oklch(0.900 0.022 78);
+  --card: oklch(0.245 0.014 62);
+  --card-foreground: oklch(0.900 0.022 78);
+  --popover: oklch(0.245 0.014 62);
+  --popover-foreground: oklch(0.900 0.022 78);
+  --primary: oklch(0.780 0.060 72);
+  --primary-foreground: oklch(0.230 0.020 60);
+  --secondary: oklch(0.305 0.020 64);
+  --secondary-foreground: oklch(0.900 0.022 78);
+  --muted: oklch(0.305 0.020 64);
+  --muted-foreground: oklch(0.735 0.030 72);
+  --accent: oklch(0.330 0.024 64);
+  --accent-foreground: oklch(0.900 0.022 78);
+  --destructive: oklch(0.700 0.130 28);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.7 0.14 264);
-  --chart-1: oklch(0.7 0.14 264);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.27 0 0);
-  --sidebar-foreground: oklch(0.94 0 0);
-  --sidebar-primary: oklch(0.7 0.14 264);
-  --sidebar-primary-foreground: oklch(0.2 0.03 264);
-  --sidebar-accent: oklch(0.31 0 0);
-  --sidebar-accent-foreground: oklch(0.94 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.7 0.14 264);
-  --shadow-paper: 0 12px 32px -16px oklch(0 0 0 / 0.6);
+  --border: oklch(0.350 0.022 64);
+  --input: oklch(0.480 0.038 66);
+  --ring: oklch(0.780 0.060 72);
+  --chart-1: oklch(0.780 0.060 72);
+  --chart-2: oklch(0.700 0.060 66);
+  --chart-3: oklch(0.700 0.070 130);
+  --chart-4: oklch(0.700 0.100 35);
+  --chart-5: oklch(0.700 0.060 230);
+  --sidebar: oklch(0.245 0.014 62);
+  --sidebar-foreground: oklch(0.900 0.022 78);
+  --sidebar-primary: oklch(0.780 0.060 72);
+  --sidebar-primary-foreground: oklch(0.230 0.020 60);
+  --sidebar-accent: oklch(0.330 0.024 64);
+  --sidebar-accent-foreground: oklch(0.900 0.022 78);
+  --sidebar-border: oklch(0.350 0.022 64);
+  --sidebar-ring: oklch(0.780 0.060 72);
+  --panel: oklch(0.305 0.020 64);
+  --line: oklch(0.480 0.038 66);
+  --grid: oklch(0.310 0.017 64);
+  --tab-1: oklch(0.620 0.040 74);
+  --tab-2: oklch(0.560 0.050 72);
+  --tab-3: oklch(0.490 0.052 66);
+  --tab-4: oklch(0.410 0.046 62);
+  --tab-foreground: oklch(0.985 0.010 85);
+  --tab-4-foreground: oklch(0.985 0.010 85);
+  --shadow-paper: 0 16px 40px -24px oklch(0 0 0 / 0.7);
 }
 
 @layer base {
@@ -149,17 +176,30 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
-  h1, h2, h3 { font-family: var(--font-serif); }
 }
 
 @utility paper {
   background-color: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 1rem;
   box-shadow: var(--shadow-paper);
 }
 
+/* 모눈: 한 줄 글씨가 두 칸 높이에 앉는다. 스크롤해도 칸과 글이 같이 움직인다. */
+@utility grid-paper {
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-attachment: local;
+  border-right: 1px solid var(--grid);
+  border-bottom: 1px solid var(--grid);
+  line-height: 32px;
+}
+
+/* 줄 노트 */
 @utility lined {
-  background-image: repeating-linear-gradient(transparent 0 31px, var(--border) 31px 32px);
+  background-image: repeating-linear-gradient(transparent 0 31px, var(--line) 31px 32px);
+  background-attachment: local;
   line-height: 32px;
 }
