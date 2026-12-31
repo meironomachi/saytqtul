@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311856";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311912";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
   normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311856";
-import { richEditor, toHtml } from "./richtext.js?v=202612311856";
+} from "./diary.js?v=202612311912";
+import { richEditor, toHtml } from "./richtext.js?v=202612311912";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -315,7 +315,7 @@ async function renderBook(params, current) {
   const uid = state.user.id;
   const [entries, book] = await Promise.all([
     sb.from("entries").select("entry_date").eq("user_id", uid),
-    sb.from("diary_books").select("since").eq("user_id", uid).eq("month", month).maybeSingle(),
+    sb.from("diary_books").select("since, summary").eq("user_id", uid).eq("month", month).maybeSingle(),
   ]);
   if (!current()) return;
   const parts = (book.data?.since ?? "").split(".");
@@ -326,7 +326,8 @@ async function renderBook(params, current) {
     </div></div>`,
     `<h2 class="hand">目次</h2>
     <ul class="contents">${sections(month).slice(1).map((s) => `<li><a class="${s.cls}" href="${s.href}">${s.label}${icon("arrow")}</a></li>`).join("")}</ul>
-    <div class="month-cal" id="cal">${calendarGrid(month, new Set((entries.data ?? []).map((r) => r.entry_date)))}</div>`), { month });
+    <div class="month-cal" id="cal">${calendarGrid(month, new Set((entries.data ?? []).map((r) => r.entry_date)))}</div>
+    ${book.data?.summary ? `<section class="summary"><h2 class="tag">${Number(month.slice(5))}월 요약</h2><p>${esc(book.data.summary)}</p></section>` : ""}`), { month });
   bindShell();
   $("#cal").onclick = (e) => { const d = e.target.closest("[data-day]"); if (d) go(`#/calendar?date=${d.dataset.day}`); };
   if (book.error) return;

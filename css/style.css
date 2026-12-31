@@ -154,6 +154,9 @@ label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted-fg); 
 .contents svg { width: 22px; height: 22px; }
 .month-cal { width: 332px; max-width: 100%; margin-top: 32px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; }
 
+.summary { margin-top: 28px; }
+.summary p { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; text-align: justify; line-height: 1.75; }
+
 /* 달력과 날짜 칸 */
 .cal-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; font-variant-numeric: tabular-nums; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }

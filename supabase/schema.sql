@@ -153,6 +153,8 @@ CREATE TABLE IF NOT EXISTS public.diary_books (
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, month)
 );
+-- 그 달의 일기를 읽고 쓴 요약. 매달 1일에 예약 작업이 채우고 目次에 보임
+ALTER TABLE public.diary_books ADD COLUMN IF NOT EXISTS summary text NOT NULL DEFAULT '';
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.diary_books TO authenticated;
 GRANT ALL ON public.diary_books TO service_role;
 ALTER TABLE public.diary_books ENABLE ROW LEVEL SECURITY;
