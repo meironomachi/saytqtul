@@ -52,6 +52,7 @@ class Query {
   lt(k, v) { this.filters.push([k, v, "lt"]); return this; }
   order(k, o = {}) { this.sort = [k, o.ascending !== false]; return this; }
   insert(row) { this.op = "insert"; this.row = row; return this; }
+  upsert(row) { this.op = "upsert"; this.row = row; return this; }
   update(patch) { this.op = "update"; this.patch = patch; return this; }
   delete() { this.op = "delete"; return this; }
   maybeSingle() { this.one = "maybe"; return this; }
@@ -61,6 +62,12 @@ class Query {
     const match = (r) => this.filters.every(([k, v, op]) => op === "gte" ? String(r[k]) >= String(v) : op === "lt" ? String(r[k]) < String(v) : String(r[k]) === String(v));
     let out;
     if (this.op === "insert") { const r = { id: rid(), user_id: uid, created_at: now(), updated_at: now(), ...this.row }; rows.push(r); out = [r]; }
+    else if (this.op === "upsert") {
+      const keys = this.table === "diary_memos" ? ["id"] : ["user_id", "month"];
+      const old = rows.find((r) => keys.every((k) => r[k] === this.row[k]));
+      if (old) Object.assign(old, this.row); else rows.push({ created_at: now(), ...this.row });
+      out = [this.row];
+    }
     else if (this.op === "update") { out = rows.filter(match); out.forEach((r) => Object.assign(r, this.patch)); }
     else if (this.op === "delete") { out = rows.filter(match); db[this.table] = rows.filter((r) => !match(r)); }
     else {
@@ -77,6 +84,7 @@ class Query {
 
 const session = { user: { id: uid, email: "me@example.com" } };
 const signedIn = !location.hash.includes("/auth");
+window.__DIARY_TEST_DB__ = db;
 window.__DIARY_TEST_CLIENT__ = {
   from: (t) => new Query(t),
   rpc: async (name, args) => {

@@ -59,14 +59,14 @@ export function readDraft(raw, savedAt) {
     if (typeof data.updatedAt !== "number" || (savedAt && data.updatedAt <= Date.parse(savedAt))) return null;
     const d = data.fields;
     if (!d || typeof d.title !== "string" || typeof d.content !== "string" || !Array.isArray(d.moods) || !Array.isArray(d.photos) || !d.timetable || typeof d.timetable !== "object") return null;
-    return { ...d, weather: WEATHER.some((w) => w.id === d.weather) ? d.weather : null };
+    return { ...d, weather: WEATHER.some((w) => w.id === d.weather) ? d.weather : null, page: normalizePage(d.page) };
   } catch { return null; }
 }
 
 export function searchEntries(entries, query, labelId = "", from = "", to = "") {
   const needle = query.trim().toLocaleLowerCase();
   return entries.filter((e) =>
-    (!needle || `${e.title}\n${plainText(e.content)}`.toLocaleLowerCase().includes(needle)) &&
+    (!needle || [e.title, plainText(e.content), ...pageTexts(normalizePage(e.page))].join("\n").toLocaleLowerCase().includes(needle)) &&
     (!from || e.entry_date >= from) && (!to || e.entry_date <= to) &&
     (!labelId || e.moods.some((m) => m.label_id === labelId) || Object.values(e.timetable).includes(labelId)),
   ).sort((a, b) => b.entry_date.localeCompare(a.entry_date));
@@ -87,7 +87,11 @@ export function monthlyReport(entries, month, labels) {
     for (const mood of e.moods) point[mood.label_id] = mood.score;
     return point;
   });
-  return { days, moods, activity, totalMinutes, trend };
+  const pages = days.map((e) => normalizePage(e.page));
+  const ratings = RATINGS.map((r) => ({ ...r, count: pages.filter((p) => p.rating === r.id).length }));
+  const sleeps = pages.map(sleepHours).filter((h) => h !== null);
+  const averageSleep = sleeps.length ? Math.round(sleeps.reduce((a, b) => a + b, 0) / sleeps.length * 10) / 10 : null;
+  return { days, moods, activity, totalMinutes, trend, ratings, averageSleep };
 }
 
 // 날짜는 항상 브라우저 현지 시간의 YYYY-MM-DD로 다룹니다
@@ -96,9 +100,9 @@ export const parseDay = (s) => new Date(`${s}T00:00:00`);
 export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const isDay = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parseDay(s).getTime());
 
-/** 달력 한 달 칸: 앞뒤 빈칸은 null */
+/** 달력 한 달 칸(월요일부터): 앞뒤 빈칸은 null */
 export function monthCells(year, month) {
-  const first = new Date(year, month, 1).getDay();
+  const first = (new Date(year, month, 1).getDay() + 6) % 7;
   const count = new Date(year, month + 1, 0).getDate();
   const cells = Array.from({ length: first }, () => null);
   for (let d = 1; d <= count; d++) cells.push(new Date(year, month, d));
@@ -177,4 +181,138 @@ export function mergeReading(timetable, slots, labelId) {
   const next = { ...timetable };
   for (const s of slots) if (!next[s]) next[s] = labelId;
   return next;
+}
+
+/* ---------- 종이 일기장 양식 ---------- */
+export const RATINGS = [
+  { id: "best", name: "最高" },
+  { id: "good", name: "좋음" },
+  { id: "normal", name: "普通" },
+  { id: "bad", name: "별로" },
+];
+const text = (v) => (typeof v === "string" ? v : "");
+const hour = (v) => (typeof v === "number" && v >= 0 && v <= 24 ? v : null);
+
+/** 저장된 값이 없거나 예전 일기여도 항상 빈칸이 다 있는 양식을 돌려줌 */
+export function normalizePage(raw) {
+  const p = raw && typeof raw === "object" ? raw : {};
+  const list = (v) => (Array.isArray(v) ? v : []);
+  return {
+    rating: RATINGS.find((r) => r.id === p.rating)?.id ?? null,
+    sleepStart: hour(p.sleepStart),
+    sleepEnd: hour(p.sleepEnd),
+    gratitude: [0, 1, 2].map((i) => text(list(p.gratitude)[i])),
+    todos: [0, 1, 2].map((i) => ({ text: text(list(p.todos)[i]?.text), done: list(p.todos)[i]?.done === true })),
+    memo: text(p.memo),
+    // 색칠한 구간(from~to 칸, 양 끝 포함) 위에 적는 짧은 메모
+    timeNotes: list(p.timeNotes).filter((n) => Number.isInteger(n?.from) && Number.isInteger(n?.to) && n.from <= n.to && typeof n.text === "string"),
+  };
+}
+
+export const pageTexts = (p) => [...p.gratitude, ...p.todos.map((t) => t.text), p.memo, ...p.timeNotes.map((n) => n.text)].filter((s) => s.trim());
+export const isPageEmpty = (p) => p.rating === null && p.sleepStart === null && p.sleepEnd === null && !pageTexts(p).length && !p.todos.some((t) => t.done);
+
+/** 잠든 시각에서 일어난 시각까지. 자정을 넘기면 다음 날로 계산 */
+export const sleepHours = (p) => (p.sleepStart === null || p.sleepEnd === null ? null : (p.sleepEnd - p.sleepStart + 24) % 24);
+
+/* ---------- 색칠한 시간의 메모 ---------- */
+/** 같은 색이 이어진 구간들. 메모가 있는 구간은 옆 칸과 색이 같아도 따로 나뉨 */
+export function timeBlocks(t, notes) {
+  const blocks = [];
+  let last = null, lastNote;
+  for (let slot = 0; slot < HOURS.length * SLOTS_PER_HOUR; slot++) {
+    const labelId = t[slot];
+    if (!labelId) continue;
+    const note = notes.find((n) => n.from <= slot && slot <= n.to);
+    if (last && last.to === slot - 1 && last.labelId === labelId && lastNote === note) last.to = slot;
+    else { last = { from: slot, to: slot, labelId, text: note?.text ?? "" }; lastNote = note; blocks.push(last); }
+  }
+  return blocks;
+}
+
+export const setTimeNote = (notes, { from, to }, value) =>
+  [...notes.filter((n) => n.to < from || n.from > to), { from, to, text: value }].sort((a, b) => a.from - b.from);
+
+/** 다시 칠하거나 지운 칸은 메모 구간에서 빠짐. 가운데가 잘리면 앞쪽에 메모가 남음 */
+export function trimTimeNotes(notes, before, after) {
+  const kept = (slot) => !!after[slot] && after[slot] === before[slot];
+  return notes.flatMap((n) => {
+    let from = n.from;
+    while (from <= n.to && !kept(from)) from++;
+    if (from > n.to) return [];
+    let to = from;
+    while (to < n.to && kept(to + 1)) to++;
+    return [from === n.from && to === n.to ? n : { ...n, from, to }];
+  });
+}
+
+/** 메모를 적을 자리: 구간이 걸친 줄 가운데 가장 넓은 줄(같으면 앞줄) */
+export function noteCell({ from, to }) {
+  let best = { row: 0, start: 0, length: 0 };
+  for (let row = Math.floor(from / SLOTS_PER_HOUR); row <= Math.floor(to / SLOTS_PER_HOUR); row++) {
+    const start = Math.max(from, row * SLOTS_PER_HOUR);
+    const length = Math.min(to, row * SLOTS_PER_HOUR + SLOTS_PER_HOUR - 1) - start + 1;
+    if (length > best.length) best = { row, start: start % SLOTS_PER_HOUR, length };
+  }
+  return best;
+}
+
+export const slotTime = (slot) => `${String((START_HOUR + Math.floor(slot / SLOTS_PER_HOUR)) % 24).padStart(2, "0")}:${slot % SLOTS_PER_HOUR}0`;
+
+/** 칠한 색 위에서 잘 읽히는 글자색 */
+export function inkOn(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => (c / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#3a2a1e" : "#fffdf8";
+}
+
+/* ---------- 習慣 ---------- */
+export const HABIT_ROWS = 10;
+export function normalizeHabits(raw) {
+  const list = Array.isArray(raw) ? raw : [];
+  return Array.from({ length: HABIT_ROWS }, (_, i) => ({
+    name: text(list[i]?.name),
+    days: Array.isArray(list[i]?.days) ? list[i].days.filter((d) => Number.isInteger(d)) : [],
+  }));
+}
+export const toggleDay = (habit, day) => ({ ...habit, days: habit.days.includes(day) ? habit.days.filter((d) => d !== day) : [...habit.days, day].sort((a, b) => a - b) });
+
+/* ---------- 메모 검색 ---------- */
+export function searchMemos(memos, query, from = "", to = "") {
+  const needle = query.trim().toLocaleLowerCase();
+  return memos.filter((m) => (!needle || `${plainText(m.content)}\n${m.notes}`.toLocaleLowerCase().includes(needle)) && (!from || m.memo_date >= from) && (!to || m.memo_date <= to));
+}
+
+/* ---------- 책장 ---------- */
+export const isMonth = (s) => typeof s === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
+export function addMonths(month, n) {
+  const d = new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + n, 1);
+  return ymd(d).slice(0, 7);
+}
+/** 책장에 꽂을 달: 가장 이른 기록부터 이번 달까지 빠짐없이. 이번 달 이후는 기록이 있는 달까지만 */
+export function shelfMonths(recorded, thisMonth) {
+  const all = [...recorded, thisMonth].sort();
+  const months = [];
+  for (let m = all[0]; m <= all.at(-1); m = addMonths(m, 1)) months.push(m);
+  return months;
+}
+
+/* ---------- 사진 배치 ---------- */
+/**
+ * 사진들을 줄로 나눔. 한 줄 안에서는 높이가 같고 너비를 꽉 채우므로 잘리는 사진이 없음.
+ * ratios: 가로/세로 비율, target: 칸의 세로/가로 비율. 전체 높이가 칸에 가장 잘 맞는 나눔을 고름
+ */
+export function photoRows(ratios, target = 1.5) {
+  const n = ratios.length;
+  if (!n) return [];
+  if (n > 12) return Array.from({ length: Math.ceil(n / 3) }, (_, i) => ratios.map((_, j) => j).slice(i * 3, i * 3 + 3));
+  let best = null, bestScore = Infinity;
+  for (let mask = 0; mask < 1 << (n - 1); mask++) {
+    const rows = [[0]];
+    for (let i = 1; i < n; i++) if (mask & (1 << (i - 1))) rows.push([i]); else rows.at(-1).push(i);
+    const height = rows.reduce((sum, row) => sum + 1 / row.reduce((a, i) => a + ratios[i], 0), 0);
+    const score = height > target ? (height - target) * 3 : target - height;
+    if (score < bestScore - 1e-9) { best = rows; bestScore = score; }
+  }
+  return best;
 }

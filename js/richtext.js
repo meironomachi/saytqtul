@@ -1,5 +1,5 @@
 // 본문 서식: 굵게, 기울임, 취소선, 형광펜, 글씨 색. 저장·표시 전에 허용한 서식만 남김
-import { RICH_MARK, isRich, plainText } from "./diary.js?v=202612260343";
+import { RICH_MARK, isRich, plainText } from "./diary.js?v=202612311826";
 
 export const HIGHLIGHTS = [
   { name: "노랑", value: "rgba(255, 212, 0, 0.45)" },
@@ -49,7 +49,7 @@ export function sanitize(html) {
 export const toHtml = (content) => (isRich(content) ? sanitize(content.slice(RICH_MARK.length)) : esc(content));
 
 /** 서식 도구 막대 + 입력칸. getValue()는 저장할 본문(내용이 없으면 "") */
-export function richEditor(host, initial, onChange) {
+export function richEditor(host, initial, onChange, { label = "내용", placeholder = "" } = {}) {
   host.innerHTML = `<div class="rt-bar" role="toolbar" aria-label="글자 서식">
       <button type="button" class="rt-btn" data-cmd="bold" aria-label="굵게" aria-pressed="false"><b>B</b></button>
       <button type="button" class="rt-btn" data-cmd="italic" aria-label="기울임" aria-pressed="false"><i>I</i></button>
@@ -63,7 +63,7 @@ export function richEditor(host, initial, onChange) {
     <div class="rt-pal" data-for="hl" hidden>${HIGHLIGHTS.map((h) => `<button type="button" class="rt-sw" data-hl="${h.value}" style="background:${h.value}" aria-label="형광펜 ${h.name}"></button>`).join("")}
       <button type="button" class="rt-btn" data-hl="transparent">형광펜 지우기</button></div>
     <div class="rt-pal" data-for="fc" hidden>${COLORS.map((c) => `<button type="button" class="rt-sw" data-fc="${c.value}" style="background:${c.value}" aria-label="글씨 색 ${c.name}"></button>`).join("")}</div>
-    <div class="lined editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용" data-placeholder="오늘 있었던 일을 적어 보세요…"></div>`;
+    <div class="grid-paper editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(label)}" data-placeholder="${esc(placeholder)}"></div>`;
   const ed = host.querySelector(".editor");
   ed.innerHTML = isRich(initial) ? sanitize(initial.slice(RICH_MARK.length)) : esc(initial).replace(/\n/g, "<br>");
 

@@ -1,7 +1,8 @@
 // 실행: node --test test/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, monthCells, ymd, isDay, safeColor } from "../js/diary.js";
+import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, monthCells, ymd, isDay, safeColor,
+  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteCell, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
 
 test("기분 태그는 최대 5개", () => {
   let m = [];
@@ -53,10 +54,10 @@ test("드래그는 건너뛴 칸까지 칠하고 지움", () => {
 });
 
 test("달력 칸과 날짜 도우미", () => {
-  const cells = monthCells(2026, 9); // 2026년 10월: 목요일 시작
+  const cells = monthCells(2026, 9); // 2026년 10월: 목요일 시작, 월요일부터
   assert.equal(cells.length % 7, 0);
-  assert.equal(cells.slice(0, 4).every((c) => c === null), true);
-  assert.equal(ymd(cells[4]), "2026-10-01");
+  assert.equal(cells.slice(0, 3).every((c) => c === null), true);
+  assert.equal(ymd(cells[3]), "2026-10-01");
   assert.equal(isDay("2026-10-23"), true);
   assert.equal(isDay("2026-13-99"), false);
   assert.equal(safeColor("red;x"), "#0031B0");
@@ -103,4 +104,57 @@ test("독서 기록을 그날 타임테이블 칸으로 (새벽 6시 기준, 멈
   assert.deepEqual(readingSlots([late], "2026-10-24"), []);
   // 직접 칠한 칸은 덮지 않음
   assert.deepEqual(mergeReading({ 5: "study" }, [5, 6], "read"), { 5: "study", 6: "read" });
+});
+
+test("종이 양식: 비었거나 잘못된 값도 빈칸이 다 있는 양식이 됨", () => {
+  assert.equal(isPageEmpty(normalizePage(undefined)), true);
+  assert.deepEqual(normalizePage({ rating: "??", sleepStart: 99, gratitude: ["a"], todos: [{ text: "b", done: true }], memo: 3 }), {
+    rating: null, sleepStart: null, sleepEnd: null, gratitude: ["a", "", ""],
+    todos: [{ text: "b", done: true }, { text: "", done: false }, { text: "", done: false }], memo: "", timeNotes: [],
+  });
+  const { page, ...old } = { ...entries[0], page: null };
+  assert.deepEqual(readDraft(JSON.stringify({ updatedAt: 1, fields: old })).page, normalizePage(null));
+});
+
+test("수면 시간은 자정을 넘겨도 셈", () => {
+  assert.equal(sleepHours({ sleepStart: 23.5, sleepEnd: 7 }), 7.5);
+  assert.equal(sleepHours({ sleepStart: null, sleepEnd: 7 }), null);
+  const r = monthlyReport([{ ...entries[0], page: { rating: "best", sleepStart: 0, sleepEnd: 7 } }], "2026-10", []);
+  assert.equal(r.averageSleep, 7);
+  assert.equal(r.ratings[0].count, 1);
+});
+
+test("색칠 메모: 같은 색도 메모가 끝나는 곳에서 나뉘고, 지운 칸은 빠짐", () => {
+  const table = paintRange({}, 0, 11, "home"), notes = setTimeNote([], { from: 0, to: 5 }, "빨래");
+  assert.deepEqual(timeBlocks(table, notes), [{ from: 0, to: 5, labelId: "home", text: "빨래" }, { from: 6, to: 11, labelId: "home", text: "" }]);
+  assert.deepEqual(trimTimeNotes(notes, table, paintRange(table, 0, 1, null)), [{ from: 2, to: 5, text: "빨래" }]);
+  assert.deepEqual(trimTimeNotes(notes, table, paintRange(table, 2, 3, "walk")), [{ from: 0, to: 1, text: "빨래" }]);
+  assert.deepEqual(trimTimeNotes(notes, table, paintRange(table, 0, 11, "home")), notes);
+  assert.deepEqual(noteCell({ from: 5, to: 9 }), { row: 1, start: 0, length: 4 });
+  assert.equal(slotTime(109), "00:10");
+});
+
+test("습관표는 열 줄, 날짜는 눌러서 켜고 끔", () => {
+  const rows = normalizeHabits([{ name: "물", days: [3] }]);
+  assert.equal(rows.length, 10);
+  assert.deepEqual(toggleDay(rows[0], 1).days, [1, 3]);
+  assert.deepEqual(toggleDay(rows[0], 3).days, []);
+});
+
+test("검색은 양식의 다른 칸과 메모도 찾음", () => {
+  assert.equal(searchEntries([{ ...entries[0], page: { gratitude: ["커피"] } }], "커피").length, 1);
+  assert.equal(searchMemos([{ memo_date: "2026-10-01", content: "<!--rich--><b>책</b> 목록", notes: "" }], "책 목록").length, 1);
+});
+
+test("책장은 첫 기록부터 이번 달까지 빠짐없이", () => {
+  assert.deepEqual(shelfMonths([], "2026-12"), ["2026-12"]);
+  assert.deepEqual(shelfMonths(["2026-11"], "2027-01"), ["2026-11", "2026-12", "2027-01"]);
+  assert.deepEqual(shelfMonths(["2027-02"], "2027-01"), ["2027-01", "2027-02"]);
+});
+
+test("사진 배치: 모든 사진이 순서대로 한 번씩, 가로 사진은 쌓고 세로 사진은 나란히", () => {
+  assert.deepEqual(photoRows([]), []);
+  assert.deepEqual(photoRows([1.5, 1.5]), [[0], [1]]);
+  assert.deepEqual(photoRows([0.7, 0.7]), [[0, 1]]);
+  for (const n of [1, 5, 9, 14]) assert.deepEqual(photoRows(Array(n).fill(1)).flat(), Array.from({ length: n }, (_, i) => i));
 });

@@ -96,6 +96,8 @@ ALTER TABLE public.entries ADD COLUMN IF NOT EXISTS moods jsonb NOT NULL DEFAULT
 ALTER TABLE public.entries ADD COLUMN IF NOT EXISTS timetable jsonb NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE public.entries ADD COLUMN IF NOT EXISTS photos text[] NOT NULL DEFAULT '{}';
 ALTER TABLE public.entries ADD COLUMN IF NOT EXISTS weather text;
+-- 종이 양식의 나머지 칸: 氣分, 睡眠, 感謝, 할 일, 메모, 색칠한 시간의 메모
+ALTER TABLE public.entries ADD COLUMN IF NOT EXISTS page jsonb NOT NULL DEFAULT '{}'::jsonb;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.entries TO authenticated;
 GRANT ALL ON public.entries TO service_role;
 ALTER TABLE public.entries ENABLE ROW LEVEL SECURITY;
@@ -140,6 +142,58 @@ GRANT ALL ON public.labels TO service_role;
 ALTER TABLE public.labels ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "own labels all" ON public.labels;
 CREATE POLICY "own labels all" ON public.labels FOR ALL TO authenticated
+  USING (auth.uid() = user_id AND public.is_approved(auth.uid()))
+  WITH CHECK (auth.uid() = user_id AND public.is_approved(auth.uid()));
+
+-- 책장: 한 달에 한 권. since는 표지에 손으로 적는 날짜(년.월.일, 빈칸 가능)
+CREATE TABLE IF NOT EXISTS public.diary_books (
+  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  month text NOT NULL CHECK (month ~ '^\d{4}-(0[1-9]|1[0-2])$'),
+  since text NOT NULL DEFAULT '' CHECK (char_length(since) <= 12),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, month)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.diary_books TO authenticated;
+GRANT ALL ON public.diary_books TO service_role;
+ALTER TABLE public.diary_books ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "own diary_books all" ON public.diary_books;
+CREATE POLICY "own diary_books all" ON public.diary_books FOR ALL TO authenticated
+  USING (auth.uid() = user_id AND public.is_approved(auth.uid()))
+  WITH CHECK (auth.uid() = user_id AND public.is_approved(auth.uid()));
+
+-- 習慣: 한 달에 한 장
+CREATE TABLE IF NOT EXISTS public.diary_habits (
+  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  month text NOT NULL CHECK (month ~ '^\d{4}-(0[1-9]|1[0-2])$'),
+  habits jsonb NOT NULL DEFAULT '[]'::jsonb,
+  review text NOT NULL DEFAULT '',
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, month)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.diary_habits TO authenticated;
+GRANT ALL ON public.diary_habits TO service_role;
+ALTER TABLE public.diary_habits ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "own diary_habits all" ON public.diary_habits;
+CREATE POLICY "own diary_habits all" ON public.diary_habits FOR ALL TO authenticated
+  USING (auth.uid() = user_id AND public.is_approved(auth.uid()))
+  WITH CHECK (auth.uid() = user_id AND public.is_approved(auth.uid()));
+
+-- 메모: 왼쪽 모눈(content), 오른쪽 줄(notes)
+CREATE TABLE IF NOT EXISTS public.diary_memos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
+  memo_date date NOT NULL,
+  content text NOT NULL DEFAULT '',
+  notes text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS diary_memos_user_date ON public.diary_memos (user_id, memo_date);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.diary_memos TO authenticated;
+GRANT ALL ON public.diary_memos TO service_role;
+ALTER TABLE public.diary_memos ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "own diary_memos all" ON public.diary_memos;
+CREATE POLICY "own diary_memos all" ON public.diary_memos FOR ALL TO authenticated
   USING (auth.uid() = user_id AND public.is_approved(auth.uid()))
   WITH CHECK (auth.uid() = user_id AND public.is_approved(auth.uid()));
 
