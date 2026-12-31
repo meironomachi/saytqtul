@@ -176,16 +176,18 @@ label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted-fg); 
 .card h2 { font-size: 15px; }
 .cards { display: grid; gap: 10px; margin: 20px 0; }
 .cards h2 { font-weight: 400; }
+/* 天氣·氣分·睡眠은 줄을 바꾸지 않고 칸 너비에 맞춰 글자를 줄임 */
+.cards .card { container-type: inline-size; padding: 12px; }
 @media (min-width: 640px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) and (max-width: 1240px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.circles { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 4px; }
-.circles button { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; font-size: 14px; color: inherit; cursor: pointer; }
+.circles { display: flex; gap: .5em; margin-top: 4px; white-space: nowrap; font-size: min(15px, 100cqw / var(--ems)); }
+.circles button { display: inline-flex; align-items: center; gap: .25em; min-height: 32px; padding: 0; border: 0; background: none; font-size: inherit; color: inherit; cursor: pointer; }
 .circles button:disabled { cursor: default; }
-.circles i { width: 14px; height: 14px; border: 1px solid var(--t3); border-radius: 50%; background: var(--card); }
+.circles i { flex: none; width: 1em; height: 1em; border: 1px solid var(--t3); border-radius: 50%; background: var(--card); }
 .circles [aria-pressed="true"] { font-weight: 700; }
-.circles [aria-pressed="true"] i { background: radial-gradient(circle, var(--primary) 0 4px, transparent 4.5px), var(--card); }
-.sleep { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-height: 32px; margin: 4px 0 0; font-size: 14px; }
-.sleep input { width: 38px; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: center; outline: none; appearance: textfield; -moz-appearance: textfield; }
+.circles [aria-pressed="true"] i { background: radial-gradient(circle, var(--primary) 0 .28em, transparent .32em), var(--card); }
+.sleep { display: flex; align-items: center; gap: .25em; min-height: 32px; margin: 4px 0 0; white-space: nowrap; font-size: min(15px, 100cqw / 14.5); }
+.sleep input { flex: none; width: 2.4em; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: center; outline: none; appearance: textfield; -moz-appearance: textfield; }
 .sleep input::-webkit-inner-spin-button { appearance: none; }
 .sleep input:focus:not([readonly]) { border-color: var(--primary); }
 .one-line { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; }

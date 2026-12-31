@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311835";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311836";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
   normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, inkOn,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311835";
-import { richEditor, toHtml } from "./richtext.js?v=202612311835";
+} from "./diary.js?v=202612311836";
+import { richEditor, toHtml } from "./richtext.js?v=202612311836";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -665,7 +665,7 @@ async function entryPanel(root, day, date, written, current) {
 
   /* 동그라미에 표시하는 하나 고르기. 다시 누르면 지워짐 */
   function circles(el, title, options, get, set) {
-    el.innerHTML = `<h2>${title}</h2><div class="circles" role="group" aria-label="${title}">${options.map((o) => `<button type="button" data-o="${o.id}" aria-pressed="${get() === o.id}" ${editing ? "" : "disabled"}><i></i>${o.name}</button>`).join("")}</div>`;
+    el.innerHTML = `<h2>${title}</h2><div class="circles" role="group" aria-label="${title}" style="--ems:${options.reduce((n, o) => n + textEms(o.name) + 1.5, 0)}">${options.map((o) => `<button type="button" data-o="${o.id}" aria-pressed="${get() === o.id}" ${editing ? "" : "disabled"}><i></i>${o.name}</button>`).join("")}</div>`;
     $$("[data-o]", el).forEach((b) => b.onclick = () => {
       set(get() === b.dataset.o ? null : b.dataset.o); changed();
       $$("[data-o]", el).forEach((x) => x.setAttribute("aria-pressed", String(get() === x.dataset.o)));
