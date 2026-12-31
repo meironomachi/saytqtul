@@ -1,5 +1,5 @@
 // 본문 서식: 굵게, 기울임, 취소선, 형광펜, 글씨 색. 저장·표시 전에 허용한 서식만 남김
-import { RICH_MARK, isRich, plainText } from "./diary.js?v=202612311853";
+import { RICH_MARK, isRich, plainText } from "./diary.js?v=202612311855";
 
 export const HIGHLIGHTS = [
   { name: "노랑", value: "rgba(255, 212, 0, 0.45)" },
@@ -90,7 +90,8 @@ export function richEditor(host, initial, onChange, { label = "내용", placehol
     const html = paragraphs(sanitize(ed.innerHTML));
     return plainText(RICH_MARK + html).trim() ? RICH_MARK + html : "";
   };
-  const emit = () => { ed.classList.toggle("empty", !ed.textContent.trim() && !ed.querySelector("img")); onChange(getValue()); };
+  const markFirst = () => ed.classList.toggle("bare", !!ed.firstChild && ed.firstChild.nodeName !== "DIV");
+  const emit = () => { markFirst(); ed.classList.toggle("empty", !ed.textContent.trim() && !ed.querySelector("img")); onChange(getValue()); };
   ed.classList.toggle("empty", !ed.textContent.trim());
 
   const run = (cmd, value) => {

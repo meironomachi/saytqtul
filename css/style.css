@@ -196,10 +196,12 @@ label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted-fg); 
 .sleep input::-webkit-inner-spin-button { appearance: none; }
 .sleep input:focus:not([readonly]) { border-color: var(--primary); }
 .one-line { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
-.grid-paper { min-height: 448px; margin: 8px 0 0; padding: 0 16px; line-height: 24px; letter-spacing: -.02em; font-size: 16px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid);
+.grid-paper { min-height: 448px; margin: 8px 0 0; padding: 12px 16px 0; line-height: 24px; letter-spacing: -.02em; font-size: 16px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid);
   background: linear-gradient(to right, var(--grid) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 16px 16px; }
 /* 문단 안의 줄은 24px, 문단 사이는 32px */
 .grid-paper div { margin-top: 8px; }
+/* 첫 줄은 문단(div)이든 아직 문단이 아닌 글자(.bare)든 같은 높이에서 시작 */
+.grid-paper:not(.bare) > div:first-child, .grid-paper div > div:first-child { margin-top: 0; }
 .grid-paper div:empty { min-height: 24px; }
 #memo-content .grid-paper { min-height: 608px; }
 .thanks { margin-top: 20px; }
