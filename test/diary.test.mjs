@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, monthCells, ymd, isDay, safeColor,
-  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
+  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, splitHalves, outlinePath, noteInk, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
 
 test("기분 태그는 최대 5개", () => {
   let m = [];
@@ -159,4 +159,13 @@ test("사진 배치: 모든 사진이 순서대로 한 번씩, 가로 사진은 
   assert.deepEqual(photoRows([1.5, 1.5]), [[0], [1]]);
   assert.deepEqual(photoRows([0.7, 0.7]), [[0, 1]]);
   for (const n of [1, 5, 9, 14]) assert.deepEqual(photoRows(Array(n).fill(1)).flat(), Array.from({ length: n }, (_, i) => i));
+});
+
+test("구간 테두리: 두 표에 걸치면 나누고, 바깥 변만 그림", () => {
+  assert.deepEqual(splitHalves({ from: 70, to: 80 }), [{ from: 70, to: 71 }, { from: 72, to: 80 }]);
+  assert.deepEqual(splitHalves({ from: 72, to: 80 }), [{ from: 72, to: 80 }]);
+  assert.equal(outlinePath({ from: 7, to: 7 }), "M1 1h1M1 2h1M1 1v1M2 1v1");
+  assert.equal(outlinePath({ from: 0, to: 11 }).split("M").length - 1, 16); // 6×2 네모의 둘레
+  assert.equal(noteInk("#0031b0").length, 7);
+  assert.notEqual(noteInk("#ffd400"), "#ffd400"); // 노랑은 읽히게 진해짐
 });

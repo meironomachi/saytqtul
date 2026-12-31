@@ -310,7 +310,11 @@ textarea.lined { display: block; width: 100%; padding: 0 4px; border: 0; backgro
 .tt-row:nth-child(3n + 1) .tt-cells button { border-bottom-color: var(--line); }
 .tt-cells button[aria-disabled="true"] { cursor: default; }
 /* 색칠 위 메모: 칸 한가운데에, 칸 크기와 글자 수에 맞춰 크게 */
-.tt-text { position: absolute; z-index: 1; top: 0; display: flex; align-items: center; justify-content: center; container-type: size; overflow: hidden; pointer-events: none; }
+.tt-lines { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; overflow: visible; pointer-events: none; fill: none; stroke-width: 2px; stroke-linecap: square; }
+.tt-lines path { vector-effect: non-scaling-stroke; }
+:root[data-theme="dark"] .tt-text { color: var(--ink-dark); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tt-text { color: var(--ink-dark); } }
+.tt-text { color: var(--ink); position: absolute; z-index: 2; top: 0; display: flex; align-items: center; justify-content: center; container-type: size; overflow: hidden; pointer-events: none; }
 .tt-text span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; line-height: 1.2; font-size: clamp(10px, min(72cqh, 90cqw / var(--ems)), 34px); }
 .time-notes { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px 24px; }
 .time-notes:empty { display: none; }

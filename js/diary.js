@@ -269,11 +269,38 @@ export const textEms = (s) => [...s].reduce((n, c) => n + (c.charCodeAt(0) > 0x2
 
 export const slotTime = (slot) => `${String((START_HOUR + Math.floor(slot / SLOTS_PER_HOUR)) % 24).padStart(2, "0")}:${slot % SLOTS_PER_HOUR}0`;
 
-/** 칠한 색 위에서 잘 읽히는 글자색 */
-export function inkOn(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((c) => (c / 255) ** 2.2);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#3a2a1e" : "#fffdf8";
+/** 표는 왼쪽(06~17시)과 오른쪽(18~05시)으로 나뉘므로, 걸친 구간은 둘로 나눠 그림 */
+export function splitHalves(block) {
+  const mid = HOURS.length / 2 * SLOTS_PER_HOUR;
+  return block.from < mid && block.to >= mid ? [{ ...block, to: mid - 1 }, { ...block, from: mid }] : [block];
+}
+
+/** 구간 둘레의 선분들(SVG path). 한 칸이 가로세로 1, 표 하나는 6×12 */
+export function outlinePath({ from, to }) {
+  const N = SLOTS_PER_HOUR, half = HOURS.length / 2;
+  const has = (s) => s >= from && s <= to;
+  let d = "";
+  for (let s = from; s <= to; s++) {
+    const c = s % N, r = Math.floor(s / N) % half;
+    if (r === 0 || !has(s - N)) d += `M${c} ${r}h1`;
+    if (r === half - 1 || !has(s + N)) d += `M${c} ${r + 1}h1`;
+    if (c === 0 || !has(s - 1)) d += `M${c} ${r}v1`;
+    if (c === N - 1 || !has(s + 1)) d += `M${c + 1} ${r}v1`;
+  }
+  return d;
+}
+
+/** 50%로 칠한 색 위의 글자색: 같은 색을 쓰되, 흐린 색이면 읽힐 만큼만 진하게(다크모드는 밝게) */
+export function noteInk(hex, dark = false) {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c) => { const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const color = rgb(hex), paper = rgb(dark ? "#26201b" : "#fffdf8"), end = dark ? 255 : 0;
+  const fill = lum(color.map((v, i) => (v + paper[i]) / 2));
+  for (let k = 0; ; k += 0.05) {
+    const ink = color.map((v) => Math.round(v + (end - v) * Math.min(k, 1)));
+    const [a, b] = [lum(ink), fill].sort((x, y) => y - x);
+    if ((a + 0.05) / (b + 0.05) >= 4.5 || k >= 1) return `#${ink.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  }
 }
 
 /* ---------- 習慣 ---------- */

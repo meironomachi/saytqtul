@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311839";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311841";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
-  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, inkOn,
+  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311839";
-import { richEditor, toHtml } from "./richtext.js?v=202612311839";
+} from "./diary.js?v=202612311841";
+import { richEditor, toHtml } from "./richtext.js?v=202612311841";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -852,19 +852,26 @@ async function entryPanel(root, day, date, written, current) {
         return l ? `<li><span class="swatch" style="background:${l.color}"></span>${esc(l.name)} ${shortDuration(min)}</li>` : "";
       }).join("");
     };
-    // 색칠 위에 메모 글자 얹기
-    const drawTexts = () => {
-      $$(".tt-text", el).forEach((x) => x.remove());
-      for (const b of blocks()) {
+    // 구간마다 테두리를 두르고 메모 글자를 얹음
+    const drawBlocks = () => {
+      $$(".tt-text, .tt-lines", el).forEach((x) => x.remove());
+      const parts = blocks().flatMap(splitHalves), N = SLOTS_PER_HOUR, half = HOURS.length / 2;
+      const cells = (row) => $(`[data-h="${HOURS[row]}"] .tt-cells`, el);
+      for (const top of [0, half]) {
+        const mine = parts.filter((b) => Math.floor(b.from / N / half) * half === top);
+        cells(top).insertAdjacentHTML("beforeend", `<svg class="tt-lines" viewBox="0 0 ${N} ${half}" preserveAspectRatio="none" aria-hidden="true" style="height:${half * 100}%">${
+          mine.map((b) => `<path d="${outlinePath(b)}" stroke="${byId.get(b.labelId).color}"/>`).join("")}</svg>`);
+      }
+      for (const b of parts) {
         if (!b.text.trim()) continue;
-        const { row, rows, start, length } = noteBox(b);
+        const { row, rows, start, length } = noteBox(b), { color } = byId.get(b.labelId);
         const box = document.createElement("span"), word = document.createElement("span");
         box.className = "tt-text";
         word.textContent = b.text.trim();
         word.style.setProperty("--ems", textEms(word.textContent));
         box.append(word);
-        box.style.cssText = `left:${start / SLOTS_PER_HOUR * 100}%;width:${length / SLOTS_PER_HOUR * 100}%;height:${rows * 100}%;color:${inkOn(byId.get(b.labelId).color)}`;
-        $(`[data-h="${HOURS[row]}"] .tt-cells`, el).append(box);
+        box.style.cssText = `left:${start / N * 100}%;width:${length / N * 100}%;height:${rows * 100}%;--ink:${noteInk(color)};--ink-dark:${noteInk(color, true)}`;
+        cells(row).append(box);
       }
     };
     const drawNotes = () => {
@@ -875,8 +882,8 @@ async function entryPanel(root, day, date, written, current) {
       }).join("");
     };
     const paintCells = () => {
-      $$("[data-slot]", el).forEach((c) => { c.style.background = byId.get(f.timetable[c.dataset.slot])?.color ?? ""; });
-      drawTotals(); drawTexts(); drawNotes();
+      $$("[data-slot]", el).forEach((c) => { const l = byId.get(f.timetable[c.dataset.slot]); c.style.background = l ? `color-mix(in srgb, ${l.color} 50%, transparent)` : ""; });
+      drawTotals(); drawBlocks(); drawNotes();
     };
     paintCells();
     if (!editable) return;
@@ -886,7 +893,7 @@ async function entryPanel(root, day, date, written, current) {
     $(".time-notes", el).oninput = (e) => {
       const { from, to } = e.target.dataset;
       setPage({ timeNotes: setTimeNote(f.page.timeNotes, { from: Number(from), to: Number(to) }, e.target.value) });
-      drawTexts();
+      drawBlocks();
     };
 
     // 누른 채 끌면 지나간 칸을 모두 칠함. 이미 같은 색인 칸에서 시작하면 지움
