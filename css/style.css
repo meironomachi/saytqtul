@@ -394,6 +394,8 @@ dialog h2 { font-size: 18px; margin-bottom: 16px; }
 input[type="color"] { width: 36px; height: 36px; flex: none; padding: 2px; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
 .dialog-close { position: absolute; top: 12px; right: 12px; }
 
+.move-acts { display: grid; gap: 8px; }
+
 /* 라이트/다크 전환 버튼 */
 .theme-btn span { display: inline-flex; }
 .theme-btn .sun { display: none; }

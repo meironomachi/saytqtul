@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311841";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311845";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
   normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311841";
-import { richEditor, toHtml } from "./richtext.js?v=202612311841";
+} from "./diary.js?v=202612311845";
+import { richEditor, toHtml } from "./richtext.js?v=202612311845";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -209,7 +209,7 @@ function dateBoxes(host, day, written, onPick) {
     placePops();
   };
   draw();
-  $("details", host).addEventListener("toggle", placePops);
+  $("details", host).addEventListener("toggle", (e) => { if (e.target.open) { month = day.slice(0, 7); draw(); } });
   pop.onclick = (e) => {
     const b = e.target.closest("button");
     if (b?.dataset.m) { month = addMonths(month, Number(b.dataset.m)); draw(); }
@@ -628,7 +628,7 @@ async function entryPanel(root, day, date, written, current) {
         ? `${entry ? '<button class="btn ghost" type="button" id="cancel">취소</button>' : ""}<button class="btn primary" type="button" id="save">저장</button>`
         : '<button class="btn ghost danger" type="button" id="del">삭제</button><button class="btn outline" type="button" id="edit">수정</button>'}</div>`;
 
-    dateBoxes($("#date", root), day, written, (d) => go(`#/calendar?date=${d}`));
+    dateBoxes($("#date", root), day, written, pickDay);
     drawSleep();
     // 종이에는 네 가지만 있음. 예전에 '바람'으로 적은 날에만 다섯 번째 칸을 보여 줌
     circles($("#weather", root), "天氣", WEATHER.filter((w) => w.id !== "windy" || f.weather === "windy"), () => f.weather, (v) => { f.weather = v; });
@@ -672,9 +672,51 @@ async function entryPanel(root, day, date, written, current) {
     });
   }
 
+  const isBlank = (x) => ![x.title, plainText(x.content)].some((s) => s.trim()) && !x.weather && !x.moods.length && !x.photos.length && !Object.keys(x.timetable).length && isPageEmpty(x.page);
+  /** 저절로 칠해진 독서 시간을 뺀 값. 독서 기록은 날짜마다 다르므로 옮길 때 두고 감 */
+  const ownFields = () => ({ ...f, timetable: Object.fromEntries(Object.entries(f.timetable).filter(([s, id]) => !(reading && id === reading.id && reading.slots.includes(Number(s))))) });
+
+  /* 날짜 칸에서 다른 날을 고름: 적은 것이 있으면 이 일기를 그 날로 옮길지 물어봄 */
+  function pickDay(to) {
+    const open = () => go(`#/calendar?date=${to}`);
+    if (to === day || (!entry && isBlank(ownFields()))) { open(); return; }
+    const name = longDate(parseDay(to));
+    let taken = written.has(to);
+    try { taken ||= !!readDraft(localStorage.getItem(draftKey(uid, to))); } catch { /* 임시저장을 못 쓰는 기기 */ }
+    if (taken) {
+      if (editing) toast("그 날에 이미 적은 일기가 있어 옮기지 않고 엽니다.");
+      open(); return;
+    }
+    const dlg = document.createElement("dialog");
+    dlg.innerHTML = `<h2>${name}</h2><div class="move-acts"><button class="btn primary" type="button" value="move">이 일기를 그 날로 옮기기</button>
+      <button class="btn outline" type="button" value="open">그 날 일기만 열기</button><button class="btn ghost" type="button" value="">취소</button></div>`;
+    document.body.append(dlg);
+    dlg.onclick = (e) => { if (e.target === dlg) dlg.close(""); else if (e.target.closest("button")) dlg.close(e.target.closest("button").value); };
+    dlg.onclose = () => { dlg.remove(); if (dlg.returnValue === "move") moveTo(to, name); else if (dlg.returnValue === "open") open(); };
+    dlg.showModal();
+  }
+
+  async function moveTo(to, name) {
+    if (uploading) { toast("사진을 올리는 중입니다. 잠시 뒤에 옮겨 주십시오."); return; }
+    let savedAt = 0;
+    if (entry) {
+      const { data, error: e } = await sb.from("entries").update({ entry_date: to, updated_at: new Date().toISOString() }).eq("id", entry.id).select().single();
+      if (e) { toast(e.code === "23505" ? "그 날에 이미 일기가 있어 옮길 수 없습니다." : "옮기지 못했습니다.", "error"); return; }
+      savedAt = Date.parse(data.updated_at);
+    }
+    // 아직 저장하지 않은 글은 임시저장째로 옮김. 새 날짜에 적힌 것을 확인한 뒤에 옛것을 지움
+    if (!entry || editing) {
+      try { localStorage.setItem(draftKey(uid, to), JSON.stringify({ updatedAt: Math.max(Date.now(), savedAt + 1), fields: ownFields() })); }
+      catch { toast("이 기기에서는 저장한 뒤에 옮길 수 있습니다.", "error"); if (entry) go(`#/calendar?date=${to}`); return; }
+    }
+    clearDraft();
+    toast(`${name}로 옮겼습니다`);
+    if (current()) go(`#/calendar?date=${to}`, true);
+  }
+
   async function save() {
     if (uploading) { toast("사진을 올리는 중입니다. 잠시 뒤에 저장해 주십시오."); return; }
-    if (![f.title, plainText(f.content)].some((s) => s.trim()) && !f.weather && !f.moods.length && !f.photos.length && !Object.keys(f.timetable).length && isPageEmpty(f.page)) {
+    if (isBlank(f)) {
       toast("한 칸이라도 적어 주십시오.", "error"); return;
     }
     const btn = $("#save", root);
@@ -882,7 +924,7 @@ async function entryPanel(root, day, date, written, current) {
       }).join("");
     };
     const paintCells = () => {
-      $$("[data-slot]", el).forEach((c) => { const l = byId.get(f.timetable[c.dataset.slot]); c.style.background = l ? `color-mix(in srgb, ${l.color} 50%, transparent)` : ""; });
+      $$("[data-slot]", el).forEach((c) => { const l = byId.get(f.timetable[c.dataset.slot]); c.style.background = l ? `color-mix(in srgb, ${l.color} 25%, transparent)` : ""; });
       drawTotals(); drawBlocks(); drawNotes();
     };
     paintCells();
