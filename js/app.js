@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311836";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311839";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
   normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, inkOn,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311836";
-import { richEditor, toHtml } from "./richtext.js?v=202612311836";
+} from "./diary.js?v=202612311839";
+import { richEditor, toHtml } from "./richtext.js?v=202612311839";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");

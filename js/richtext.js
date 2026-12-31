@@ -1,5 +1,5 @@
 // 본문 서식: 굵게, 기울임, 취소선, 형광펜, 글씨 색. 저장·표시 전에 허용한 서식만 남김
-import { RICH_MARK, isRich, plainText } from "./diary.js?v=202612311836";
+import { RICH_MARK, isRich, plainText } from "./diary.js?v=202612311839";
 
 export const HIGHLIGHTS = [
   { name: "노랑", value: "rgba(255, 212, 0, 0.45)" },
@@ -45,8 +45,27 @@ export function sanitize(html) {
   return walk(tpl.content);
 }
 
-/** 읽기 화면용 HTML. 예전 글(그냥 글)은 글자 그대로 */
-export const toHtml = (content) => (isRich(content) ? sanitize(content.slice(RICH_MARK.length)) : esc(content));
+/** 줄바꿈으로 나뉜 글을 문단(div)마다 묶음. 문단 간격을 문단 안의 줄 간격과 따로 두려고 씀 */
+function paragraphs(html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  const out = [];
+  let line = null;
+  const add = (piece) => { line = (line ?? "") + piece; };
+  const close = () => { if (line !== null) out.push(`<div>${line || "<br>"}</div>`); line = null; };
+  for (const n of tpl.content.childNodes) {
+    if (n.nodeType === Node.TEXT_NODE) {
+      n.textContent.split("\n").forEach((s, i) => { if (i) { add(""); close(); } if (s) add(esc(s)); });
+    } else if (n.tagName === "BR") { add(""); close(); }
+    else if (n.tagName === "DIV") { close(); out.push(n.outerHTML); }
+    else add(n.outerHTML);
+  }
+  close();
+  return out.join("");
+}
+
+/** 화면용 HTML. 예전 글(그냥 글)은 글자 그대로 */
+export const toHtml = (content) => paragraphs(isRich(content) ? sanitize(content.slice(RICH_MARK.length)) : esc(content));
 
 /** 서식 도구 막대 + 입력칸. getValue()는 저장할 본문(내용이 없으면 "") */
 export function richEditor(host, initial, onChange, { label = "내용", placeholder = "" } = {}) {
@@ -65,10 +84,10 @@ export function richEditor(host, initial, onChange, { label = "내용", placehol
     <div class="rt-pal" data-for="fc" hidden>${COLORS.map((c) => `<button type="button" class="rt-sw" data-fc="${c.value}" style="background:${c.value}" aria-label="글씨 색 ${c.name}"></button>`).join("")}</div>
     <div class="grid-paper editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(label)}" data-placeholder="${esc(placeholder)}"></div>`;
   const ed = host.querySelector(".editor");
-  ed.innerHTML = isRich(initial) ? sanitize(initial.slice(RICH_MARK.length)) : esc(initial).replace(/\n/g, "<br>");
+  ed.innerHTML = toHtml(initial);
 
   const getValue = () => {
-    const html = sanitize(ed.innerHTML);
+    const html = paragraphs(sanitize(ed.innerHTML));
     return plainText(RICH_MARK + html).trim() ? RICH_MARK + html : "";
   };
   const emit = () => { ed.classList.toggle("empty", !ed.textContent.trim() && !ed.querySelector("img")); onChange(getValue()); };
