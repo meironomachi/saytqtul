@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311845";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311848";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
-  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
+  normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311845";
-import { richEditor, toHtml } from "./richtext.js?v=202612311845";
+} from "./diary.js?v=202612311848";
+import { richEditor, toHtml } from "./richtext.js?v=202612311848";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -94,7 +94,7 @@ async function loadEntries() {
   const { data, error } = await sb.from("entries").select("id, entry_date, title, content, moods, timetable, photos, weather, page")
     .eq("user_id", state.user.id).order("entry_date", { ascending: false });
   if (error) throw error;
-  return (data ?? []).map((e) => ({ ...e, moods: e.moods ?? [], timetable: e.timetable ?? {}, photos: e.photos ?? [], page: normalizePage(e.page) }));
+  return (data ?? []).map((e) => ({ ...e, moods: e.moods ?? [], timetable: e.timetable ?? {}, photos: e.photos ?? [], weather: weatherOf(e), page: normalizePage(e.page) }));
 }
 
 async function loadMemos() {
@@ -572,7 +572,7 @@ async function entryPanel(root, day, date, written, current) {
 
   const fromEntry = () => ({
     title: entry?.title ?? "", content: entry?.content ?? "", moods: entry?.moods ?? [],
-    timetable: entry?.timetable ?? {}, photos: entry?.photos ?? [], weather: entry?.weather ?? null, page: normalizePage(entry?.page),
+    timetable: entry?.timetable ?? {}, photos: entry?.photos ?? [], weather: weatherOf(entry), page: normalizePage(entry?.page),
   });
   // MEIROBOOK에서 잰 독서 시간을 비어 있는 타임테이블 칸에 '독서'로 칠해 둠
   const reading = await readingFor(day);
@@ -631,8 +631,8 @@ async function entryPanel(root, day, date, written, current) {
     dateBoxes($("#date", root), day, written, pickDay);
     drawSleep();
     // 종이에는 네 가지만 있음. 예전에 '바람'으로 적은 날에만 다섯 번째 칸을 보여 줌
-    circles($("#weather", root), "天氣", WEATHER.filter((w) => w.id !== "windy" || f.weather === "windy"), () => f.weather, (v) => { f.weather = v; });
-    circles($("#rating", root), "氣分", RATINGS, () => f.page.rating, (v) => setPage({ rating: v }));
+    circles($("#weather", root), "天氣", WEATHER.filter((w) => w.id !== "windy" || f.weather.includes("windy")), () => f.weather, (v) => { f.weather = v; });
+    circles($("#rating", root), "氣分", RATINGS, () => f.page.ratings, (v) => setPage({ ratings: v }));
     timetableBlock($("#tt", root), editing);
     photosBlock($("#photos", root), editing);
     if (entry) commentsBlock($("#comments", root));
@@ -663,16 +663,17 @@ async function entryPanel(root, day, date, written, current) {
   function setPage(patch) { f.page = { ...f.page, ...patch }; changed(); }
   function drawSleep() { $("#slept", root).textContent = sleepHours(f.page) ?? "__"; }
 
-  /* 동그라미에 표시하는 하나 고르기. 다시 누르면 지워짐 */
+  /* 동그라미에 표시하기. 여러 개 고를 수 있고 다시 누르면 지워짐 */
   function circles(el, title, options, get, set) {
-    el.innerHTML = `<h2>${title}</h2><div class="circles" role="group" aria-label="${title}" style="--ems:${options.reduce((n, o) => n + textEms(o.name) + 1.5, 0)}">${options.map((o) => `<button type="button" data-o="${o.id}" aria-pressed="${get() === o.id}" ${editing ? "" : "disabled"}><i></i>${o.name}</button>`).join("")}</div>`;
+    el.innerHTML = `<h2>${title}</h2><div class="circles" role="group" aria-label="${title}" style="--ems:${options.reduce((n, o) => n + textEms(o.name) + 1.5, 0)}">${options.map((o) => `<button type="button" data-o="${o.id}" aria-pressed="${get().includes(o.id)}" ${editing ? "" : "disabled"}><i></i>${o.name}</button>`).join("")}</div>`;
     $$("[data-o]", el).forEach((b) => b.onclick = () => {
-      set(get() === b.dataset.o ? null : b.dataset.o); changed();
-      $$("[data-o]", el).forEach((x) => x.setAttribute("aria-pressed", String(get() === x.dataset.o)));
+      const on = !get().includes(b.dataset.o);
+      set(options.map((o) => o.id).filter((id) => (id === b.dataset.o ? on : get().includes(id)))); changed();
+      b.setAttribute("aria-pressed", String(on));
     });
   }
 
-  const isBlank = (x) => ![x.title, plainText(x.content)].some((s) => s.trim()) && !x.weather && !x.moods.length && !x.photos.length && !Object.keys(x.timetable).length && isPageEmpty(x.page);
+  const isBlank = (x) => ![x.title, plainText(x.content)].some((s) => s.trim()) && !x.weather.length && !x.moods.length && !x.photos.length && !Object.keys(x.timetable).length && isPageEmpty(x.page);
   /** 저절로 칠해진 독서 시간을 뺀 값. 독서 기록은 날짜마다 다르므로 옮길 때 두고 감 */
   const ownFields = () => ({ ...f, timetable: Object.fromEntries(Object.entries(f.timetable).filter(([s, id]) => !(reading && id === reading.id && reading.slots.includes(Number(s))))) });
 
@@ -721,7 +722,7 @@ async function entryPanel(root, day, date, written, current) {
     }
     const btn = $("#save", root);
     btn.disabled = true; btn.textContent = "저장 중…";
-    const fields = { title: f.title, content: f.content, moods: f.moods, timetable: f.timetable, photos: f.photos, weather: f.weather, page: f.page };
+    const fields = { title: f.title, content: f.content, moods: f.moods, timetable: f.timetable, photos: f.photos, weather: f.weather[0] ?? null, page: { ...f.page, weather: f.weather } };
     const res = entry
       ? await sb.from("entries").update({ ...fields, updated_at: new Date().toISOString() }).eq("id", entry.id).select().single()
       : await sb.from("entries").insert({ ...fields, entry_date: day, user_id: uid }).select().single();
@@ -1055,12 +1056,11 @@ function entryList(entries, { thumbs = false } = {}) {
   if (!entries.length) return '<p class="empty">일기가 없습니다.</p>';
   const byId = new Map(state.labels.map((l) => [l.id, l]));
   return `<ol class="list">${entries.map((e) => {
-    const w = WEATHER.find((x) => x.id === e.weather);
     const total = Object.values(minutesByLabel(e.timetable)).reduce((a, b) => a + b, 0);
     const first = thumbs ? e.photos[0] : null;
     return `<li class="${first ? "has-thumb" : ""}">
       ${first ? `<a class="thumb" href="#/calendar?date=${e.entry_date}" data-p="${esc(first)}" aria-label="${e.entry_date} 일기 열기"></a>` : ""}
-      <div class="row"><time>${e.entry_date.replaceAll("-", ".")}</time>${w ? `<span class="weather">${icon(w.id)}${w.name}</span>` : ""}${e.page.rating ? `<span>${RATINGS.find((r) => r.id === e.page.rating).name}</span>` : ""}</div>
+      <div class="row"><time>${e.entry_date.replaceAll("-", ".")}</time>${WEATHER.filter((w) => e.weather.includes(w.id)).map((w) => `<span class="weather">${icon(w.id)}${w.name}</span>`).join("")}${RATINGS.filter((r) => e.page.ratings.includes(r.id)).map((r) => `<span>${r.name}</span>`).join("")}</div>
       <a class="t" href="#/calendar?date=${e.entry_date}">${esc(e.title || "한 줄 없음")}</a>
       <p class="excerpt">${esc(plainText(e.content))}</p>
       <div class="tags">${e.moods.map((m) => { const l = byId.get(m.label_id); return l ? `<span><i class="dot" style="background:${l.color}"></i>${esc(l.name)} ${m.score}</span>` : ""; }).join("")}

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, monthCells, ymd, isDay, safeColor,
-  normalizePage, isPageEmpty, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, splitHalves, outlinePath, noteInk, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
+  normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, splitHalves, outlinePath, noteInk, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
 
 test("기분 태그는 최대 5개", () => {
   let m = [];
@@ -109,7 +109,7 @@ test("독서 기록을 그날 타임테이블 칸으로 (새벽 6시 기준, 멈
 test("종이 양식: 비었거나 잘못된 값도 빈칸이 다 있는 양식이 됨", () => {
   assert.equal(isPageEmpty(normalizePage(undefined)), true);
   assert.deepEqual(normalizePage({ rating: "??", sleepStart: 99, gratitude: ["a"], todos: [{ text: "b", done: true }], memo: 3 }), {
-    rating: null, sleepStart: null, sleepEnd: null, gratitude: ["a", "", ""],
+    ratings: [], sleepStart: null, sleepEnd: null, gratitude: ["a", "", ""],
     todos: [{ text: "b", done: true }, { text: "", done: false }, { text: "", done: false }], memo: "", timeNotes: [],
   });
   const { page, ...old } = { ...entries[0], page: null };
@@ -168,4 +168,13 @@ test("구간 테두리: 두 표에 걸치면 나누고, 바깥 변만 그림", (
   assert.equal(outlinePath({ from: 0, to: 11 }).split("M").length - 1, 16); // 6×2 네모의 둘레
   assert.equal(noteInk("#0031b0").length, 7);
   assert.notEqual(noteInk("#ffd400"), "#ffd400"); // 노랑은 읽히게 진해짐
+});
+
+test("天氣와 氣分은 여러 개. 하나만 적힌 예전 일기도 읽음", () => {
+  assert.deepEqual(weatherOf({ weather: "rainy", page: {} }), ["rainy"]);
+  assert.deepEqual(weatherOf({ weather: "sunny", page: { weather: ["snowy", "sunny", "??"] } }), ["sunny", "snowy"]);
+  assert.deepEqual(weatherOf({ weather: null, page: { weather: [] } }), []);
+  assert.deepEqual(normalizePage({ rating: "good" }).ratings, ["good"]);
+  assert.deepEqual(normalizePage({ ratings: ["bad", "best"] }).ratings, ["best", "bad"]);
+  assert.deepEqual(readDraft(JSON.stringify({ updatedAt: 1, fields: { ...entries[0], weather: "sunny" } })).weather, ["sunny"]);
 });

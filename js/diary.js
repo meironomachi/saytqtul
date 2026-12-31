@@ -52,6 +52,11 @@ export function draftKey(userId, day) {
   return `diary-draft:${userId}:${day}`;
 }
 
+/** 여러 개 고른 값을 보기 순서대로. 예전처럼 하나만 적힌 값도 받음 */
+const pickFrom = (options, v) => options.map((o) => o.id).filter((id) => (Array.isArray(v) ? v.includes(id) : v === id));
+/** 天氣는 여러 개를 page.weather에 저장. 예전 일기는 weather 열에 하나만 있음 */
+export const weatherOf = (entry) => pickFrom(WEATHER, Array.isArray(entry?.page?.weather) ? entry.page.weather : entry?.weather);
+
 export function readDraft(raw, savedAt) {
   if (!raw) return null;
   try {
@@ -59,7 +64,7 @@ export function readDraft(raw, savedAt) {
     if (typeof data.updatedAt !== "number" || (savedAt && data.updatedAt <= Date.parse(savedAt))) return null;
     const d = data.fields;
     if (!d || typeof d.title !== "string" || typeof d.content !== "string" || !Array.isArray(d.moods) || !Array.isArray(d.photos) || !d.timetable || typeof d.timetable !== "object") return null;
-    return { ...d, weather: WEATHER.some((w) => w.id === d.weather) ? d.weather : null, page: normalizePage(d.page) };
+    return { ...d, weather: pickFrom(WEATHER, d.weather), page: normalizePage(d.page) };
   } catch { return null; }
 }
 
@@ -88,7 +93,7 @@ export function monthlyReport(entries, month, labels) {
     return point;
   });
   const pages = days.map((e) => normalizePage(e.page));
-  const ratings = RATINGS.map((r) => ({ ...r, count: pages.filter((p) => p.rating === r.id).length }));
+  const ratings = RATINGS.map((r) => ({ ...r, count: pages.filter((p) => p.ratings.includes(r.id)).length }));
   const sleeps = pages.map(sleepHours).filter((h) => h !== null);
   const averageSleep = sleeps.length ? Math.round(sleeps.reduce((a, b) => a + b, 0) / sleeps.length * 10) / 10 : null;
   return { days, moods, activity, totalMinutes, trend, ratings, averageSleep };
@@ -198,7 +203,7 @@ export function normalizePage(raw) {
   const p = raw && typeof raw === "object" ? raw : {};
   const list = (v) => (Array.isArray(v) ? v : []);
   return {
-    rating: RATINGS.find((r) => r.id === p.rating)?.id ?? null,
+    ratings: pickFrom(RATINGS, p.ratings ?? p.rating),
     sleepStart: hour(p.sleepStart),
     sleepEnd: hour(p.sleepEnd),
     gratitude: [0, 1, 2].map((i) => text(list(p.gratitude)[i])),
@@ -210,7 +215,7 @@ export function normalizePage(raw) {
 }
 
 export const pageTexts = (p) => [...p.gratitude, ...p.todos.map((t) => t.text), p.memo, ...p.timeNotes.map((n) => n.text)].filter((s) => s.trim());
-export const isPageEmpty = (p) => p.rating === null && p.sleepStart === null && p.sleepEnd === null && !pageTexts(p).length && !p.todos.some((t) => t.done);
+export const isPageEmpty = (p) => !p.ratings.length && p.sleepStart === null && p.sleepEnd === null && !pageTexts(p).length && !p.todos.some((t) => t.done);
 
 /** 잠든 시각에서 일어난 시각까지. 자정을 넘기면 다음 날로 계산 */
 export const sleepHours = (p) => (p.sleepStart === null || p.sleepEnd === null ? null : (p.sleepEnd - p.sleepStart + 24) % 24);
