@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, monthCells, ymd, isDay, safeColor,
-  normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, splitHalves, outlinePath, noteInk, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
+  normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, strokeNotes, noteBox, splitHalves, outlinePath, noteInk, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
 
 test("기분 태그는 최대 5개", () => {
   let m = [];
@@ -26,8 +26,7 @@ const entries = [
 test("월간 리포트는 고른 달만 계산", () => {
   const r = monthlyReport(entries, "2026-10", [{ id: "happy", kind: "mood", name: "행복", color: "blue" }, { id: "walk", kind: "activity", name: "산책", color: "green" }]);
   assert.equal(r.days.length, 2);
-  assert.deepEqual([r.moods[0].count, r.moods[0].average], [2, 60]);
-  assert.deepEqual(r.trend[0], { day: "22", happy: 80 });
+  assert.deepEqual(r.trend, []);
   assert.equal(r.totalMinutes, 30);
 });
 
@@ -122,6 +121,7 @@ test("수면 시간은 자정을 넘겨도 셈", () => {
   const r = monthlyReport([{ ...entries[0], page: { rating: "best", sleepStart: 0, sleepEnd: 7 } }], "2026-10", []);
   assert.equal(r.averageSleep, 7);
   assert.equal(r.ratings[0].count, 1);
+  assert.deepEqual(r.trend, [{ day: 22, levels: [0] }]);
 });
 
 test("색칠 메모: 같은 색도 메모가 끝나는 곳에서 나뉘고, 지운 칸은 빠짐", () => {
@@ -134,6 +134,17 @@ test("색칠 메모: 같은 색도 메모가 끝나는 곳에서 나뉘고, 지�
   assert.deepEqual(noteBox({ from: 107, to: 149 - 6 }), { row: 18, rows: 6, start: 0, length: 6 }); // 23:50~06:00 취침
   assert.deepEqual(noteBox({ from: 66, to: 95 }), { row: 12, rows: 4, start: 0, length: 6 }); // 두 표에 걸친 구간
   assert.equal(slotTime(109), "00:10");
+});
+
+test("같은 색도 따로 칠하면 나뉜 구간", () => {
+  const one = paintRange({}, 0, 5, "home"), a = strokeNotes([], {}, one);
+  const two = paintRange(one, 6, 11, "home"), b = strokeNotes(a, one, two);
+  assert.deepEqual(timeBlocks(two, b).map((x) => [x.from, x.to]), [[0, 5], [6, 11]]);
+  // 앞 구간까지 겹쳐 그어도 앞 구간과 그 메모는 그대로
+  const c = strokeNotes(setTimeNote(a, { from: 0, to: 5 }, "빨래"), one, paintRange(one, 3, 9, "home"));
+  assert.deepEqual(c, [{ from: 0, to: 5, text: "빨래" }, { from: 6, to: 9, text: "" }]);
+  assert.deepEqual(strokeNotes(b, two, paintRange(two, 0, 5, null)), [{ from: 6, to: 11, text: "" }]);
+  assert.equal(isPageEmpty(normalizePage({ timeNotes: b })), true);
 });
 
 test("습관표는 열 줄, 날짜는 눌러서 켜고 끔", () => {

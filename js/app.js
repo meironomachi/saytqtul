@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202612311912";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011149";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
-  normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
+  normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, strokeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202612311912";
-import { richEditor, toHtml } from "./richtext.js?v=202612311912";
+} from "./diary.js?v=202701011149";
+import { richEditor, toHtml } from "./richtext.js?v=202701011149";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -31,6 +31,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+/** "2027-01" → "2027年 1月" */
+const monthName = (m) => `${Number(m.slice(0, 4))}年 ${Number(m.slice(5, 7))}月`;
 const longDate = (d) => `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`;
 const stamp = (iso) => { const d = new Date(iso); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
@@ -205,7 +207,7 @@ function dateBoxes(host, day, written, onPick) {
   let month = day.slice(0, 7);
   const pop = $(".pop", host);
   const draw = () => {
-    pop.innerHTML = `<div class="cal-head"><button class="btn ghost sm" type="button" data-m="-1" aria-label="이전 달">${icon("left")}</button><span>${month}</span><button class="btn ghost sm" type="button" data-m="1" aria-label="다음 달">${icon("right")}</button></div>${calendarGrid(month, written, day)}`;
+    pop.innerHTML = `<div class="cal-head"><button class="btn ghost sm" type="button" data-m="-1" aria-label="이전 달">${icon("left")}</button><span>${monthName(month)}</span><button class="btn ghost sm" type="button" data-m="1" aria-label="다음 달">${icon("right")}</button></div>${calendarGrid(month, written, day)}`;
     placePops();
   };
   draw();
@@ -301,7 +303,7 @@ async function renderShelf(_params, current) {
     ${entries.error ? '<p class="error-text">지난 기록을 불러오지 못했습니다. 새로고침해 주십시오.</p>' : ""}
     ${years.map((y) => `<section><h2 class="year">${y}年</h2><ul class="shelf">${months.filter((m) => m.startsWith(y)).map((m) => {
       const n = written.filter((w) => w === m).length, k = Number(m.slice(5));
-      return `<li><a class="volume t${(k - 1) % 4 + 1}" href="#/book?month=${m}" aria-label="${y}년 ${k}월 일기장, 일기 ${n}편"><b>${m}</b><span>${m === shelfMonth ? "이번 달" : `${n}편`}</span></a></li>`;
+      return `<li><a class="volume t${(k - 1) % 4 + 1}" href="#/book?month=${m}" aria-label="${y}년 ${k}월 일기장, 일기 ${n}편"><b>${monthName(m)}</b><span>${m === shelfMonth ? "이번 달" : `${n}편`}</span></a></li>`;
     }).join("")}</ul></section>`).join("")}
   </div>`);
   bindShell();
@@ -310,7 +312,7 @@ async function renderShelf(_params, current) {
 /* ---------- 표지와 目次 ---------- */
 async function renderBook(params, current) {
   const month = isMonth(params.get("month")) ? params.get("month") : thisMonth();
-  document.title = `${month} — 内緒鳴書`;
+  document.title = `${monthName(month)} — 内緒鳴書`;
   if (blocked("/book")) return;
   const uid = state.user.id;
   const [entries, book] = await Promise.all([
@@ -321,13 +323,13 @@ async function renderBook(params, current) {
   const parts = (book.data?.since ?? "").split(".");
   const PARTS = [["년", 4], ["월", 2], ["일", 2]];
   app.innerHTML = shell("/book", spread(
-    `<div class="cover"><div><h1>内緒鳴書</h1><p class="cover-month">${month}</p><i class="rule"></i>
+    `<div class="cover"><div><h1>内緒鳴書</h1><p class="cover-month">${monthName(month)}</p><i class="rule"></i>
       ${book.error ? '<p class="error-text">since 날짜를 불러오지 못했습니다. 새로고침해 주십시오.</p>' : `<div class="since" role="group" aria-label="일기를 적기 시작한 날짜">since ${PARTS.map(([l, n], i) => `<input inputmode="numeric" autocomplete="off" maxlength="${n}" aria-label="시작한 ${l}" value="${esc(parts[i] ?? "")}">`).join("<span>.</span>")}</div><p class="status" id="since-status" role="status"></p>`}
     </div></div>`,
     `<h2 class="hand">目次</h2>
     <ul class="contents">${sections(month).slice(1).map((s) => `<li><a class="${s.cls}" href="${s.href}">${s.label}${icon("arrow")}</a></li>`).join("")}</ul>
     <div class="month-cal" id="cal">${calendarGrid(month, new Set((entries.data ?? []).map((r) => r.entry_date)))}</div>
-    ${book.data?.summary ? `<section class="summary"><h2 class="tag">${Number(month.slice(5))}월 요약</h2><p>${esc(book.data.summary)}</p></section>` : ""}`), { month });
+    ${book.data?.summary ? `<details class="summary"><summary>${Number(month.slice(5))}월 요약</summary><p>${esc(book.data.summary)}</p></details>` : ""}`), { month });
   bindShell();
   $("#cal").onclick = (e) => { const d = e.target.closest("[data-day]"); if (d) go(`#/calendar?date=${d.dataset.day}`); };
   if (book.error) return;
@@ -941,14 +943,19 @@ async function entryPanel(root, day, date, written, current) {
     };
 
     // 누른 채 끌면 지나간 칸을 모두 칠함. 이미 같은 색인 칸에서 시작하면 지움
-    let painting, last = null;
+    let painting, last = null, begun;
     const paint = (from, to, labelId) => {
       const next = paintRange(f.timetable, from, to, labelId);
       f.page = { ...f.page, timeNotes: trimTimeNotes(f.page.timeNotes, f.timetable, next) };
       f.timetable = next;
       paintCells(); changed();
     };
-    const apply = (slot) => { paint(last ?? slot, slot, painting); last = slot; };
+    const apply = (slot) => {
+      f.timetable = paintRange(f.timetable, last ?? slot, slot, painting);
+      f.page = { ...f.page, timeNotes: strokeNotes(begun.notes, begun.table, f.timetable) };
+      last = slot;
+      paintCells(); changed();
+    };
     const grid = $(".tt-pair", el);
     grid.addEventListener("pointerdown", (e) => {
       const s = e.target.dataset?.slot;
@@ -956,6 +963,7 @@ async function entryPanel(root, day, date, written, current) {
       e.preventDefault();
       painting = f.timetable[s] === brush() ? null : brush();
       last = null;
+      begun = { table: f.timetable, notes: f.page.timeNotes };
       apply(Number(s));
     });
     grid.addEventListener("pointermove", (e) => {
@@ -1101,9 +1109,8 @@ function renderReports(_params, current) {
         <div class="stats"><div><span class="muted small">기록한 날</span><b>${r.days.length}<small>일</small></b></div>
           <div><span class="muted small">총 활동 시간</span><b style="font-size:24px">${durationText(r.totalMinutes)}</b></div>
           <div><span class="muted small">平均 睡眠</span><b>${r.averageSleep ?? "–"}<small>시간</small></b></div></div>
-        <dl class="ratings">${r.ratings.map((x) => `<div><dt>${x.name}</dt><dd>${x.count}일</dd></div>`).join("")}</dl>
-        <section class="report-section"><h2 style="font-size:20px">감정 리포트</h2>
-          ${r.moods.length ? `${moodChart(r)}<ul class="rows">${r.moods.map((m) => `<li><span style="display:inline-flex;align-items:center;gap:8px"><span class="swatch" style="background:${m.color}"></span>${esc(m.name)}</span><span class="muted">${m.count}일 · 평균 ${m.average}점</span></li>`).join("")}</ul>`
+        <section class="report-section"><h2 style="font-size:20px">기분 리포트</h2>
+          ${r.trend.length ? `<dl class="ratings">${r.ratings.map((x) => `<div><dt>${x.name}</dt><dd>${x.count}일</dd></div>`).join("")}</dl>${ratingChart(r, month)}`
             : '<p class="empty">이 달의 기분 기록이 없습니다.</p>'}</section>
         <section class="report-section"><h2 style="font-size:20px">활동 통계</h2>
           ${r.activity.length ? `<ul class="bars">${r.activity.map((a) => `<li><div class="lab"><span style="font-weight:600">${esc(a.name)}</span><span class="muted">${durationText(a.minutes)} · ${Math.round(a.minutes / r.totalMinutes * 100)}%</span></div>
@@ -1116,25 +1123,21 @@ function renderReports(_params, current) {
   });
 }
 
-/** 날짜별 기분 점수 꺾은선 (0~100) */
-function moodChart(r) {
-  const W = 640, H = 260, L = 32, R = 12, T = 12, B = 28;
-  const n = r.trend.length;
-  const x = (i) => (n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1));
-  const y = (v) => T + (100 - v) * (H - T - B) / 100;
-  const ticks = [0, 25, 50, 75, 100];
-  const step = Math.ceil(n / 12);
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="일별 기분 점수 그래프">
-    ${ticks.map((t) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join("")}
-    ${r.trend.map((p, i) => (i % step === 0 || i === n - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${Number(p.day)}일</text>` : "").join("")}
-    ${r.moods.map((m) => {
-      const pts = r.trend.map((p, i) => (p[m.id] === undefined ? null : [x(i), y(p[m.id])]));
-      const segs = []; let cur = [];
-      for (const pt of pts) { if (pt) cur.push(pt); else if (cur.length) { segs.push(cur); cur = []; } }
-      if (cur.length) segs.push(cur);
-      return segs.map((s) => `<polyline fill="none" stroke="${m.color}" stroke-width="2" points="${s.map((p) => p.join(",")).join(" ")}"/>`).join("") +
-        pts.filter(Boolean).map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${m.color}"><title>${esc(m.name)}</title></circle>`).join("");
-    }).join("")}
+/** 날짜별 氣分. 여러 개 고른 날은 점을 모두 찍고 세로로 이으며, 꺾은선은 그 가운데를 지남 */
+function ratingChart(r, month) {
+  const W = 640, H = 220, L = 44, R = 16, T = 16, B = 32;
+  const last = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+  const x = (day) => Math.round((L + 12 + (day - 1) * (W - L - R - 24) / (last - 1)) * 10) / 10;
+  const y = (level) => T + 8 + level * (H - T - B - 16) / (RATINGS.length - 1);
+  const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 기분 그래프">
+    ${RATINGS.map((m, i) => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(i)}" y2="${y(i)}"/><text x="${L - 10}" y="${y(i) + 4}" text-anchor="end">${m.name}</text>`).join("")}
+    ${[1, 5, 10, 15, 20, 25, last].map((d) => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle">${d}日</text>`).join("")}
+    <polyline class="flow" points="${r.trend.map((d) => `${x(d.day)},${y(mean(d.levels))}`).join(" ")}"/>
+    ${r.trend.map((d) => `<g><title>${d.day}日 ${d.levels.map((l) => RATINGS[l].name).join(" · ")}</title>
+      <rect x="${x(d.day) - 9}" y="${T}" width="18" height="${H - T - B}" fill="transparent"/>
+      <line class="flow" x1="${x(d.day)}" x2="${x(d.day)}" y1="${y(Math.min(...d.levels))}" y2="${y(Math.max(...d.levels))}"/>
+      ${d.levels.map((l) => `<circle cx="${x(d.day)}" cy="${y(l)}" r="5"/>`).join("")}</g>`).join("")}
   </svg>`;
 }
 

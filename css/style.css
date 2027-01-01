@@ -1,9 +1,9 @@
 /* 内緒鳴書: 종이 일기장 양식과 색, 마루 부리 + Klee One, 다크모드 */
 /* 한글·영문·숫자만 마루 부리. 한자와 물결표(~)는 Klee One */
 @font-face { font-family: "MaruBuri"; src: url("../fonts/MaruBuri-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap;
-  unicode-range: U+0020-007D, U+00A0-024F, U+1100-11FF, U+2000-206F, U+3000-303F, U+3130-318F, U+AC00-D7AF; }
+  unicode-range: U+0020-002F, U+003A-007D, U+00A0-024F, U+1100-11FF, U+2000-206F, U+3000-303F, U+3130-318F, U+AC00-D7AF; }
 @font-face { font-family: "MaruBuri"; src: url("../fonts/MaruBuri-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap;
-  unicode-range: U+0020-007D, U+00A0-024F, U+1100-11FF, U+2000-206F, U+3000-303F, U+3130-318F, U+AC00-D7AF; }
+  unicode-range: U+0020-002F, U+003A-007D, U+00A0-024F, U+1100-11FF, U+2000-206F, U+3000-303F, U+3130-318F, U+AC00-D7AF; }
 :root {
   --bg: #f8f3ea; --fg: #5c4433; --card: #fffdf8; --muted: #efe3d0; --muted-fg: #75604e;
   --primary: #7b5d43; --primary-fg: #fffdf8; --accent: #f5ecdd; --accent-fg: #5c4433; --border: #e4d7c5; --danger: #b0412f;
@@ -144,7 +144,7 @@ label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted-fg); 
 .volume:hover { transform: translateY(-6px); }
 .volume::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 12px; border-radius: 3px 0 0 3px; background: rgba(0, 0, 0, .1); }
 .volume::after { content: ""; position: absolute; inset: 8px 8px 8px 20px; border: 1px dashed currentColor; border-radius: 8px; opacity: .35; }
-.volume b { font-size: 20px; }
+.volume b { font-size: 16px; white-space: nowrap; }
 .volume span { font-size: 12px; }
 
 /* 目次 */
@@ -155,7 +155,11 @@ label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted-fg); 
 .month-cal { width: 332px; max-width: 100%; margin-top: 32px; padding: 12px; border: 1px solid var(--border); border-radius: 16px; }
 
 .summary { margin-top: 28px; }
-.summary p { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; text-align: justify; line-height: 1.75; }
+.summary summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--muted); font-weight: 600; cursor: pointer; list-style: none; }
+.summary summary::-webkit-details-marker { display: none; }
+.summary summary::after { content: ""; width: 8px; height: 8px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.summary[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.summary p { margin: 14px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; text-align: justify; line-height: 1.75; }
 
 /* 달력과 날짜 칸 */
 .cal-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; font-variant-numeric: tabular-nums; }
@@ -325,7 +329,7 @@ textarea.lined { display: block; width: 100%; padding: 0 4px; border: 0; backgro
 :root[data-theme="dark"] .tt-text { color: var(--ink-dark); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tt-text { color: var(--ink-dark); } }
 .tt-text { color: var(--ink); position: absolute; z-index: 2; top: 0; display: flex; align-items: center; justify-content: center; container-type: size; overflow: hidden; pointer-events: none; }
-.tt-text span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; line-height: 1.2; font-size: clamp(10px, min(72cqh, 90cqw / var(--ems)), 34px); }
+.tt-text span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; line-height: 1.2; font-size: clamp(9px, min(54cqh, 84cqw / var(--ems)), 18px); }
 .time-notes { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px 24px; }
 .time-notes:empty { display: none; }
 @media (min-width: 640px) { .time-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -370,16 +374,19 @@ textarea.lined { display: block; width: 100%; padding: 0 4px; border: 0; backgro
 /* 리포트 */
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
 .page-head h1 { font-size: 30px; font-weight: 700; }
-.ratings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 40px; text-align: center; }
+.ratings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0 0; text-align: center; }
 .ratings div { padding: 14px 4px; border-radius: 16px; background: var(--muted); }
 .ratings dt { font-size: 14px; }
-.ratings dd { margin: 4px 0 0; font-size: 20px; font-weight: 700; }
+.ratings dd { margin: 4px 0 0; font-size: 20px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 24px; padding-bottom: 32px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
-.stats b { display: block; font-size: 30px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.stats b { display: block; font-size: 30px; font-weight: 400; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .stats b small { font-size: 15px; font-weight: 400; margin-left: 2px; }
 .chart { width: 100%; height: auto; display: block; margin-top: 24px; overflow: visible; }
 .chart text { fill: var(--muted-fg); font-size: 11px; font-family: var(--font); }
 .chart .grid { stroke: var(--border); }
+.chart .flow { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; }
+.chart circle { fill: var(--primary); stroke: var(--card); stroke-width: 2; }
+@media (max-width: 639px) { .chart text { font-size: 18px; } }
 .rows { list-style: none; margin: 24px 0 0; padding: 0; }
 .rows li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
 .bars { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 20px; }

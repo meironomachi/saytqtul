@@ -79,24 +79,18 @@ export function searchEntries(entries, query, labelId = "", from = "", to = "") 
 
 export function monthlyReport(entries, month, labels) {
   const days = entries.filter((e) => e.entry_date.startsWith(`${month}-`)).sort((a, b) => a.entry_date.localeCompare(b.entry_date));
-  const moods = labels.filter((l) => l.kind === "mood").map((l) => {
-    const values = days.flatMap((e) => e.moods.filter((m) => m.label_id === l.id).map((m) => m.score));
-    return { ...l, count: values.length, average: values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : 0 };
-  }).filter((m) => m.count > 0).sort((a, b) => b.count - a.count);
   const activity = labels.filter((l) => l.kind === "activity")
     .map((l) => ({ ...l, minutes: days.reduce((sum, e) => sum + (minutesByLabel(e.timetable)[l.id] ?? 0), 0) }))
     .filter((l) => l.minutes > 0).sort((a, b) => b.minutes - a.minutes);
   const totalMinutes = activity.reduce((sum, l) => sum + l.minutes, 0);
-  const trend = days.map((e) => {
-    const point = { day: e.entry_date.slice(8) };
-    for (const mood of e.moods) point[mood.label_id] = mood.score;
-    return point;
-  });
   const pages = days.map((e) => normalizePage(e.page));
   const ratings = RATINGS.map((r) => ({ ...r, count: pages.filter((p) => p.ratings.includes(r.id)).length }));
   const sleeps = pages.map(sleepHours).filter((h) => h !== null);
   const averageSleep = sleeps.length ? Math.round(sleeps.reduce((a, b) => a + b, 0) / sleeps.length * 10) / 10 : null;
-  return { days, moods, activity, totalMinutes, trend, ratings, averageSleep };
+  // 기분을 고른 날만. levels 는 RATINGS 의 순서(0 = 最高), 하루에 여럿일 수 있음
+  const trend = days.map((e, i) => ({ day: Number(e.entry_date.slice(8)), levels: pages[i].ratings.map((id) => RATINGS.findIndex((r) => r.id === id)) }))
+    .filter((d) => d.levels.length);
+  return { days, activity, totalMinutes, trend, ratings, averageSleep };
 }
 
 // 날짜는 항상 브라우저 현지 시간의 YYYY-MM-DD로 다룹니다
@@ -221,7 +215,7 @@ export const isPageEmpty = (p) => !p.ratings.length && p.sleepStart === null && 
 export const sleepHours = (p) => (p.sleepStart === null || p.sleepEnd === null ? null : (p.sleepEnd - p.sleepStart + 24) % 24);
 
 /* ---------- 색칠한 시간의 메모 ---------- */
-/** 같은 색이 이어진 구간들. 메모가 있는 구간은 옆 칸과 색이 같아도 따로 나뉨 */
+/** 같은 색이 이어진 구간들. notes에 적힌 구간(빈 메모 포함)은 옆 칸과 색이 같아도 따로 나뉨 */
 export function timeBlocks(t, notes) {
   const blocks = [];
   let last = null, lastNote;
@@ -249,6 +243,17 @@ export function trimTimeNotes(notes, before, after) {
     while (to < n.to && kept(to + 1)) to++;
     return [from === n.from && to === n.to ? n : { ...n, from, to }];
   });
+}
+
+/** 한 번에 칠한 칸을 한 구간으로 남김(빈 메모). 그래서 같은 색을 이어 칠해도 앞 구간과 합쳐지지 않음 */
+export function strokeNotes(notes, before, after) {
+  const out = trimTimeNotes(notes, before, after);
+  let run = null;
+  for (let slot = 0; slot < HOURS.length * SLOTS_PER_HOUR; slot++) {
+    if (!after[slot] || after[slot] === before[slot]) { run = null; continue; }
+    if (run) run.to = slot; else out.push(run = { from: slot, to: slot, text: "" });
+  }
+  return out.sort((a, b) => a.from - b.from);
 }
 
 /** 메모를 적을 자리: 구간 안에서 가장 넓은 네모(같으면 가로로 긴 쪽). 왼쪽 표와 오른쪽 표에 걸치지는 않음 */
