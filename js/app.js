@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011204";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011525";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
-  clockText, clockOffset, plainText, readingSlots, mergeReading,
+  clockText, clockOffset, plainText, readingSlots, mergeReading, workSlots, putWork,
   normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, strokeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, collage,
-} from "./diary.js?v=202701011204";
-import { richEditor, toHtml } from "./richtext.js?v=202701011204";
+} from "./diary.js?v=202701011525";
+import { richEditor, toHtml } from "./richtext.js?v=202701011525";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -152,19 +152,13 @@ const finders = (current) => `<nav class="finders" aria-label="기록 찾아보�
 
 /** 종이 한 장. month가 있으면 그 달 책의 색인 탭이 붙음 */
 function shell(current, inner, { month = null } = {}) {
-  const name = state.profile?.nickname || state.user.email;
   return `<div class="wrap">
     <header class="top">
       <div class="left">
         ${current === "/" ? "" : `<a class="btn outline sm" href="#/">${icon("books")}책장</a>`}
         <time class="brand-clock" data-clock>${clockText(nowMs())}</time>
       </div>
-      <div class="who">
-        <a class="btn ghost sm meiro-btn" href="/" title="meiro.kr 처음으로">← MEIRO</a>
-        <span>${esc(name)}</span>
-        ${themeButton()}
-        <button class="btn ghost sm" type="button" data-act="logout">로그아웃</button>
-      </div>
+      <meiro-account></meiro-account>
     </header>
     <div class="book">
       <main class="paper" id="page">${inner}</main>
@@ -220,13 +214,6 @@ function dateBoxes(host, day, written, onPick) {
 }
 document.addEventListener("click", (e) => $$("details.datepick[open]").forEach((d) => { if (!e.composedPath().includes(d)) d.open = false; }));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$("details.datepick[open]").forEach((d) => { d.open = false; }); });
-
-function bindShell() {
-  $('[data-act="logout"]')?.addEventListener("click", async () => {
-    await sb.auth.signOut();
-    go("#/auth", true);
-  });
-}
 
 // 라이트/다크 전환. 선택은 meiro.kr 전체가 같이 씀. 라이트에선 달, 다크에선 해 아이콘
 const themeButton = (extra = "") => `<button class="btn ghost sm theme-btn ${extra}" type="button" data-act="theme" aria-label="라이트/다크 모드 바꾸기" title="라이트/다크 모드 바꾸기"><span class="moon">${icon("moon")}</span><span class="sun">${icon("sun")}</span></button>`;
@@ -306,7 +293,6 @@ async function renderShelf(_params, current) {
       return `<li><a class="volume t${(k - 1) % 4 + 1}" href="#/book?month=${m}" aria-label="${y}년 ${k}월 일기장, 일기 ${n}편"><b>${monthName(m)}</b><span>${m === shelfMonth ? "이번 달" : `${n}편`}</span></a></li>`;
     }).join("")}</ul></section>`).join("")}
   </div>`);
-  bindShell();
 }
 
 /* ---------- 표지와 目次 ---------- */
@@ -330,7 +316,6 @@ async function renderBook(params, current) {
     <ul class="contents">${sections(month).slice(1).map((s) => `<li><a class="${s.cls}" href="${s.href}">${s.label}${icon("arrow")}</a></li>`).join("")}</ul>
     <div class="month-cal" id="cal">${calendarGrid(month, new Set((entries.data ?? []).map((r) => r.entry_date)))}</div>
     ${book.data?.summary ? `<details class="summary"><summary>${Number(month.slice(5))}월 요약</summary><p>${esc(book.data.summary)}</p></details>` : ""}`), { month });
-  bindShell();
   $("#cal").onclick = (e) => { const d = e.target.closest("[data-day]"); if (d) go(`#/calendar?date=${d.dataset.day}`); };
   if (book.error) return;
 
@@ -376,7 +361,6 @@ async function renderHabits(params, current) {
     <label class="tag" for="review">이번 달 돌아보기</label>
     <textarea class="lined" id="review" rows="4">${esc(sheet.review)}</textarea>`}
   </div>`, { month });
-  bindShell();
   if (error) return;
 
   const saver = autosaver(async (v) => {
@@ -421,7 +405,7 @@ async function renderMemos(params, current) {
   if (!current()) return;
   const saved = memos?.find((m) => m.id === params.get("id"));
   const month = isMonth(params.get("month")) ? params.get("month") : saved?.memo_date.slice(0, 7) ?? thisMonth();
-  if (failed) { app.innerHTML = shell("/memos", loadFailed, { month }); bindShell(); return; }
+  if (failed) { app.innerHTML = shell("/memos", loadFailed, { month }); return; }
   let exists = !!saved;
   let memo = saved ? { id: saved.id, memo_date: saved.memo_date, content: saved.content, notes: saved.notes }
     : { id: crypto.randomUUID(), memo_date: month === thisMonth() ? today() : `${month}-01`, content: "", notes: "" };
@@ -433,7 +417,6 @@ async function renderMemos(params, current) {
       <a class="btn outline sm" href="#/memos?month=${month}" id="memo-new">새 메모</a></div>
     <textarea class="lined" id="memo-notes" aria-label="메모 줄">${esc(memo.notes)}</textarea>`)}
     ${mine.length ? `<section class="extras one"><div><h2 class="tag">${Number(month.slice(5))}월의 메모 ${mine.length}</h2>${memoList(mine, memo.id)}</div></section>` : ""}`, { month });
-  bindShell();
   const saver = autosaver(async (v) => {
     if (!exists && !plainText(v.content).trim() && !v.notes.trim()) return;
     const { error } = await sb.from("diary_memos").upsert({ ...v, user_id: state.user.id, updated_at: new Date().toISOString() });
@@ -560,7 +543,6 @@ async function renderCalendar(params, current) {
   const day = isDay(params.get("date")) ? params.get("date") : today();
   if (blocked("/calendar")) return;
   app.innerHTML = shell("/calendar", '<div id="entry"></div>', { month: day.slice(0, 7) });
-  bindShell();
   const [{ data: rows }] = await Promise.all([sb.from("entries").select("entry_date").eq("user_id", state.user.id), loadLabels()]);
   if (!current()) return;
   await entryPanel($("#entry"), day, parseDay(day), new Set((rows ?? []).map((r) => r.entry_date)), current);
@@ -578,7 +560,7 @@ async function entryPanel(root, day, date, written, current) {
     timetable: entry?.timetable ?? {}, photos: entry?.photos ?? [], weather: weatherOf(entry), page: normalizePage(entry?.page),
   });
   // MEIROBOOK에서 잰 독서 시간을 비어 있는 타임테이블 칸에 '독서'로 칠해 둠
-  const reading = await readingFor(day);
+  const [reading, works] = await Promise.all([readingFor(day), workFor(day)]);
   if (!current()) return;
   const withReading = (x) => (reading ? { ...x, timetable: mergeReading(x.timetable, reading.slots, reading.id) } : x);
   let f = withReading(fromEntry());
@@ -622,7 +604,7 @@ async function entryPanel(root, day, date, written, current) {
       <h2 class="tag">日記</h2>
       <div id="content"></div>
       <div class="card thanks"><h2>感謝한 일 3가지</h2><ol>${p.gratitude.map((g, i) => `<li><span>${i + 1}.</span><input class="line" data-g="${i}" aria-label="감사한 일 ${i + 1}" value="${esc(g)}" ${ro}></li>`).join("")}</ol></div>`,
-      `<h2 class="hand">時間記録</h2><div id="tt"></div>
+      `<h2 class="hand">時間記録</h2><div id="works"></div><div id="tt"></div>
       <div class="duo"><div class="photo-box" id="photos"></div>
         <div class="card todo"><h2>오늘 꼭 할 일</h2><ul>${p.todos.map((t, i) => `<li><input type="checkbox" data-done="${i}" aria-label="할 일 ${i + 1} 완료" ${t.done ? "checked" : ""} ${off}><input class="line" data-todo="${i}" aria-label="할 일 ${i + 1}" value="${esc(t.text)}" ${ro}></li>`).join("")}</ul>
           <label for="day-memo">메모</label><textarea class="lined" id="day-memo" ${ro}>${esc(p.memo)}</textarea></div></div>`)}
@@ -637,6 +619,7 @@ async function entryPanel(root, day, date, written, current) {
     circles($("#weather", root), "天氣", WEATHER.filter((w) => w.id !== "windy" || f.weather.includes("windy")), () => f.weather, (v) => { f.weather = v; });
     circles($("#rating", root), "氣分", RATINGS, () => f.page.ratings, (v) => setPage({ ratings: v }));
     timetableBlock($("#tt", root), editing);
+    drawWorks();
     photosBlock($("#photos", root), editing);
     if (entry) commentsBlock($("#comments", root));
     if (!editing) {
@@ -664,6 +647,26 @@ async function entryPanel(root, day, date, written, current) {
   }
 
   function setPage(patch) { f.page = { ...f.page, ...patch }; changed(); }
+  /* MEIROPAY 근무: 단추를 누르면 비어 있는 칸에 칠하고 일하는 곳 이름을 메모로 남김 */
+  function drawWorks() {
+    const el = $("#works", root);
+    el.innerHTML = works.map((w, i) => {
+      const done = w.slots.every((s) => f.timetable[s]);
+      return `<p class="work"><span><b>${esc(w.name)}</b> ${w.time}</span>${done ? '<span class="muted small">적혀 있음</span>' : `<button class="btn outline sm" type="button" data-w="${i}">時間記録에 넣기</button>`}</p>`;
+    }).join("");
+    $$("[data-w]", el).forEach((b) => b.onclick = async () => {
+      b.disabled = true;
+      const label = await workLabel();
+      if (!current()) return;
+      if (!label) { b.disabled = false; toast("근무 태그를 만들지 못했습니다.", "error"); return; }
+      const w = works[Number(b.dataset.w)], next = putWork(f.timetable, f.page.timeNotes, w.slots, label.id, w.name);
+      f.timetable = next.timetable;
+      editing = true;
+      setPage({ timeNotes: next.timeNotes });
+      draw();
+      setStatus("근무를 넣었습니다. 저장을 눌러 주십시오.");
+    });
+  }
   function drawSleep() { $("#slept", root).textContent = sleepHours(f.page) ?? "__"; }
 
   /* 동그라미에 표시하기. 여러 개 고를 수 있고 다시 누르면 지워짐 */
@@ -1037,6 +1040,22 @@ async function readingFor(day) {
   return label ? { id: label.id, slots } : null;
 }
 
+/* ---------- MEIROPAY 근무 ---------- */
+/** 그날(새벽 6시~다음 날 6시)의 근무. 돈은 가져오지 않음 */
+async function workFor(day) {
+  const near = [-1, 0, 1].map((n) => ymd(addDays(parseDay(day), n)));
+  const { data, error } = await sb.from("pay_shifts").select("place_id, work_date, start_time, end_time").in("work_date", near).order("work_date").order("start_time");
+  if (error || !data?.length) return [];
+  const { data: places } = await sb.from("pay_places").select("id, name");
+  return data.map((s) => ({ name: places?.find((p) => p.id === s.place_id)?.name ?? "근무", time: `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`, slots: workSlots(s, day) })).filter((w) => w.slots.length);
+}
+/** 근무를 칠할 태그: 이미 쓰는 일 태그가 있으면 그것, 없으면 '근무'를 만듦 */
+async function workLabel() {
+  const find = () => ["근무", "노동", "알바", "아르바이트", "일"].map((n) => state.labels.find((l) => l.kind === "activity" && l.name === n)).find(Boolean);
+  if (!find()) { await sb.from("labels").insert({ kind: "activity", name: "근무", color: "#0031b0" }); await loadLabels(); }
+  return find();
+}
+
 /* ---------- 태그 관리 창 ---------- */
 function labelManager(kind, onDone) {
   const dlg = document.createElement("dialog");
@@ -1099,14 +1118,12 @@ function entryList(entries, { thumbs = false } = {}) {
 function blocked(path) {
   if (!state.profile || state.profile.approved) return false;
   app.innerHTML = shell(path, waiting());
-  bindShell();
   return true;
 }
 
 async function guardedPage(path, heading, current, build) {
   if (blocked(path)) return;
   app.innerHTML = shell(path, `<div class="sheet" id="sheet"><div class="sheet-head"><h1>${heading}</h1>${finders(path)}</div><p class="muted" id="loading">불러오는 중…</p></div>`);
-  bindShell();
   try {
     const [entries] = await Promise.all([loadEntries(), loadLabels()]);
     if (!current()) return;

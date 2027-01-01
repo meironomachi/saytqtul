@@ -257,6 +257,21 @@ export function strokeNotes(notes, before, after) {
   return out.sort((a, b) => a.from - b.from);
 }
 
+/** 근무 한 번이 차지하는 그날 칸. 끝 시각이 이르면 다음 날까지 일한 것. 시각을 안 적은 일당은 빈 배열 */
+export function workSlots(shift, day) {
+  const start = Date.parse(`${shift.work_date}T${shift.start_time.slice(0, 5)}:00+09:00`);
+  let end = Date.parse(`${shift.work_date}T${shift.end_time.slice(0, 5)}:00+09:00`);
+  if (start === end) return [];
+  if (end < start) end += 86400000;
+  return readingSlots([{ started_at: new Date(start).toISOString(), ended_at: new Date(end).toISOString() }], day);
+}
+/** 비어 있는 칸에만 근무를 칠하고, 새로 칠한 구간마다 일하는 곳 이름을 메모로 적음 */
+export function putWork(timetable, notes, slots, labelId, name) {
+  const next = mergeReading(timetable, slots, labelId);
+  const fresh = (n) => !timetable[n.from] && next[n.from] && !n.text;
+  return { timetable: next, timeNotes: strokeNotes(notes, timetable, next).map((n) => (fresh(n) ? { ...n, text: name.slice(0, 20) } : n)) };
+}
+
 /** 메모를 적을 자리: 구간 안에서 가장 넓은 네모(같으면 가로로 긴 쪽). 왼쪽 표와 오른쪽 표에 걸치지는 않음 */
 export function noteBox({ from, to }) {
   const N = SLOTS_PER_HOUR, half = HOURS.length / 2;

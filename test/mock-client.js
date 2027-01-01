@@ -50,6 +50,7 @@ class Query {
   eq(k, v) { this.filters.push([k, v]); return this; }
   gte(k, v) { this.filters.push([k, v, "gte"]); return this; }
   lt(k, v) { this.filters.push([k, v, "lt"]); return this; }
+  in(k, list) { this.filters.push([k, list, "in"]); return this; }
   order(k, o = {}) { this.sort = [k, o.ascending !== false]; return this; }
   insert(row) { this.op = "insert"; this.row = row; return this; }
   upsert(row) { this.op = "upsert"; this.row = row; return this; }
@@ -59,7 +60,7 @@ class Query {
   single() { this.one = "single"; return this; }
   run() {
     const rows = db[this.table] ?? (db[this.table] = []);
-    const match = (r) => this.filters.every(([k, v, op]) => op === "gte" ? String(r[k]) >= String(v) : op === "lt" ? String(r[k]) < String(v) : String(r[k]) === String(v));
+    const match = (r) => this.filters.every(([k, v, op]) => op === "in" ? v.includes(r[k]) : op === "gte" ? String(r[k]) >= String(v) : op === "lt" ? String(r[k]) < String(v) : String(r[k]) === String(v));
     let out;
     if (this.op === "insert") { const r = { id: rid(), user_id: uid, created_at: now(), updated_at: now(), ...this.row }; rows.push(r); out = [r]; }
     else if (this.op === "upsert") {
