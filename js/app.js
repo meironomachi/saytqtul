@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011525";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011655";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading, workSlots, putWork,
   normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, strokeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, collage,
-} from "./diary.js?v=202701011525";
-import { richEditor, toHtml } from "./richtext.js?v=202701011525";
+} from "./diary.js?v=202701011655";
+import { richEditor, toHtml } from "./richtext.js?v=202701011655";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -158,6 +158,7 @@ function shell(current, inner, { month = null } = {}) {
         ${current === "/" ? "" : `<a class="btn outline sm" href="#/">${icon("books")}책장</a>`}
         <time class="brand-clock" data-clock>${clockText(nowMs())}</time>
       </div>
+      <meiro-sites></meiro-sites>
       <meiro-account></meiro-account>
     </header>
     <div class="book">
@@ -604,7 +605,7 @@ async function entryPanel(root, day, date, written, current) {
       <h2 class="tag">日記</h2>
       <div id="content"></div>
       <div class="card thanks"><h2>感謝한 일 3가지</h2><ol>${p.gratitude.map((g, i) => `<li><span>${i + 1}.</span><input class="line" data-g="${i}" aria-label="감사한 일 ${i + 1}" value="${esc(g)}" ${ro}></li>`).join("")}</ol></div>`,
-      `<h2 class="hand">時間記録</h2><div id="works"></div><div id="tt"></div>
+      `<div class="hand-row"><h2 class="hand">時間記録</h2><meiro-day date="${day}"></meiro-day></div><div id="works"></div><div id="tt"></div>
       <div class="duo"><div class="photo-box" id="photos"></div>
         <div class="card todo"><h2>오늘 꼭 할 일</h2><ul>${p.todos.map((t, i) => `<li><input type="checkbox" data-done="${i}" aria-label="할 일 ${i + 1} 완료" ${t.done ? "checked" : ""} ${off}><input class="line" data-todo="${i}" aria-label="할 일 ${i + 1}" value="${esc(t.text)}" ${ro}></li>`).join("")}</ul>
           <label for="day-memo">메모</label><textarea class="lined" id="day-memo" ${ro}>${esc(p.memo)}</textarea></div></div>`)}
