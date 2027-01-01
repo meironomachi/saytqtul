@@ -1,8 +1,8 @@
-/* 内緒鳴書: 종이 일기장 양식과 색, 마루 부리 + Klee One, 다크모드 */
-/* 한글·영문·숫자만 마루 부리. 한자와 물결표(~)는 Klee One */
-@font-face { font-family: "MaruBuri"; src: url("../fonts/MaruBuri-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap;
+/* 内緒鳴書: 종이 일기장 양식과 색, 고운바탕 + Klee One, 다크모드 */
+/* 한글·영문만 고운바탕. 숫자·한자·물결표(~)는 Klee One */
+@font-face { font-family: "GowunBatang"; src: url("../fonts/GowunBatang-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap;
   unicode-range: U+0020-002F, U+003A-007D, U+00A0-024F, U+1100-11FF, U+2000-206F, U+3000-303F, U+3130-318F, U+AC00-D7AF; }
-@font-face { font-family: "MaruBuri"; src: url("../fonts/MaruBuri-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap;
+@font-face { font-family: "GowunBatang"; src: url("../fonts/GowunBatang-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap;
   unicode-range: U+0020-002F, U+003A-007D, U+00A0-024F, U+1100-11FF, U+2000-206F, U+3000-303F, U+3130-318F, U+AC00-D7AF; }
 :root {
   --bg: #f8f3ea; --fg: #5c4433; --card: #fffdf8; --muted: #efe3d0; --muted-fg: #75604e;
@@ -11,7 +11,7 @@
   --shadow: 0 1px 2px rgba(92, 68, 51, .06), 0 16px 40px -24px rgba(92, 68, 51, .35);
   color-scheme: light;
   --radius: 16px;
-  --font: "MaruBuri", "Klee One", "Apple SD Gothic Neo", "Nanum Myeongjo", serif;
+  --font: "GowunBatang", "Klee One", "Apple SD Gothic Neo", "Nanum Myeongjo", serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #1b1612; --fg: #e9dfd0; --card: #26201b; --muted: #372e26; --muted-fg: #b7a692;

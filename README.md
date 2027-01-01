@@ -29,7 +29,7 @@
 
 ```
 ├── index.html          # 앱 진입점
-├── css/style.css       # 디자인 (종이색 + 갈색 탭, 마루 부리(`fonts/`, 네이버 마루 부리, OFL)·Klee One, 다크모드)
+├── css/style.css       # 디자인 (종이색 + 갈색 탭, 고운바탕(`fonts/`, OFL)·Klee One, 다크모드)
 ├── js/app.js           # 화면과 Supabase 연동
 ├── js/diary.js         # 일기 규칙 (태그, 타임테이블, 리포트, 검색)
 ├── js/config.js        # Supabase 연결 정보
