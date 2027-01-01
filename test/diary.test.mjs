@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addMood, HOURS, minutesByLabel, slotIndex, paintRange, monthlyReport, searchEntries, readDraft, draftKey, WEATHER, monthCells, ymd, isDay, safeColor,
-  normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, strokeNotes, noteBox, splitHalves, outlinePath, noteInk, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, photoRows } from "../js/diary.js";
+  normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, strokeNotes, noteBox, splitHalves, outlinePath, noteInk, slotTime, normalizeHabits, toggleDay, searchMemos, shelfMonths, collage } from "../js/diary.js";
 
 test("기분 태그는 최대 5개", () => {
   let m = [];
@@ -166,10 +166,15 @@ test("책장은 첫 기록부터 이번 달까지 빠짐없이", () => {
 });
 
 test("사진 배치: 모든 사진이 순서대로 한 번씩, 가로 사진은 쌓고 세로 사진은 나란히", () => {
-  assert.deepEqual(photoRows([]), []);
-  assert.deepEqual(photoRows([1.5, 1.5]), [[0], [1]]);
-  assert.deepEqual(photoRows([0.7, 0.7]), [[0, 1]]);
-  for (const n of [1, 5, 9, 14]) assert.deepEqual(photoRows(Array(n).fill(1)).flat(), Array.from({ length: n }, (_, i) => i));
+  const order = (c) => (c.kids ? c.kids.flatMap(order) : [c.i]);
+  assert.equal(collage([], 1), null);
+  assert.equal(collage([1.5, 1.5], 0.75).dir, "column");
+  assert.equal(collage([0.7, 0.7], 1.4).dir, "row");
+  for (const n of [1, 5, 9, 14]) for (const box of [0.5, 1]) {
+    const c = collage(Array(n).fill(1.3), box);
+    assert.deepEqual(order(c), Array.from({ length: n }, (_, i) => i));
+    if (n > 1) assert.ok(Math.abs(Math.log(c.r / box)) < 0.5, `${n}장 ${c.r}`);
+  }
 });
 
 test("구간 테두리: 두 표에 걸치면 나누고, 바깥 변만 그림", () => {

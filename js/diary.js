@@ -345,21 +345,28 @@ export function shelfMonths(recorded, thisMonth) {
 }
 
 /* ---------- 사진 배치 ---------- */
-/**
- * 사진들을 줄로 나눔. 한 줄 안에서는 높이가 같고 너비를 꽉 채우므로 잘리는 사진이 없음.
- * ratios: 가로/세로 비율, target: 칸의 세로/가로 비율. 전체 높이가 칸에 가장 잘 맞는 나눔을 고름
- */
-export function photoRows(ratios, target = 1.5) {
+/** 사진들을 box(가로/세로) 비율의 칸에 꽉 채우는 배치. 순서를 지키며 칸을 가로나 세로로 계속 나눔.
+ *  전체 비율이 칸과 가장 비슷하고(덜 잘리고) 너무 작은 사진이 없는 것을 고름.
+ *  결과는 { i, r } 또는 { dir: "row" | "column", kids: [둘], r } */
+export function collage(ratios, box) {
   const n = ratios.length;
-  if (!n) return [];
-  if (n > 12) return Array.from({ length: Math.ceil(n / 3) }, (_, i) => ratios.map((_, j) => j).slice(i * 3, i * 3 + 3));
-  let best = null, bestScore = Infinity;
-  for (let mask = 0; mask < 1 << (n - 1); mask++) {
-    const rows = [[0]];
-    for (let i = 1; i < n; i++) if (mask & (1 << (i - 1))) rows.push([i]); else rows.at(-1).push(i);
-    const height = rows.reduce((sum, row) => sum + 1 / row.reduce((a, i) => a + ratios[i], 0), 0);
-    const score = height > target ? (height - target) * 3 : target - height;
-    if (score < bestScore - 1e-9) { best = rows; bestScore = score; }
+  if (!n) return null;
+  const best = ratios.map(() => []);
+  ratios.forEach((r, i) => { best[i][i] = [{ i, r, min: 1 }]; });
+  for (let size = 2; size <= n; size++) {
+    for (let a = 0, z = size - 1; z < n; a++, z++) {
+      const found = new Map(); // 비율이 거의 같은 배치는 가장 작은 사진이 더 큰 것 하나만 남김
+      const add = (dir, x, y, r, share) => {
+        const key = Math.round(Math.log(r) * 12), min = Math.min(x.min * share, y.min * (1 - share));
+        if (!(found.get(key)?.min >= min)) found.set(key, { dir, kids: [x, y], r, min });
+      };
+      for (let m = a; m < z; m++) for (const x of best[a][m]) for (const y of best[m + 1][z]) {
+        add("row", x, y, x.r + y.r, x.r / (x.r + y.r));
+        add("column", x, y, 1 / (1 / x.r + 1 / y.r), y.r / (x.r + y.r));
+      }
+      best[a][z] = [...found.values()];
+    }
   }
-  return best;
+  const cost = (c) => Math.abs(Math.log(c.r / box)) + Math.max(0, 0.5 - c.min * n);
+  return best[0][n - 1].reduce((a, b) => (cost(b) < cost(a) ? b : a));
 }

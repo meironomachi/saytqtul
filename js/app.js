@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011149";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011154";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
   normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, strokeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
-  normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, photoRows,
-} from "./diary.js?v=202701011149";
-import { richEditor, toHtml } from "./richtext.js?v=202701011149";
+  normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, collage,
+} from "./diary.js?v=202701011154";
+import { richEditor, toHtml } from "./richtext.js?v=202701011154";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -847,30 +847,47 @@ async function entryPanel(root, day, date, written, current) {
     }));
     if (paths !== f.photos || !el.isConnected) return; // 그 사이 사진이 바뀌었으면 새로 그리는 쪽에 맡김
     const box = $(".photos", el);
-    box.replaceChildren(...photoRows(shots.map((s) => s.ratio)).map((row) => {
-      const line = document.createElement("div");
-      line.className = "photo-row";
-      for (const { path, img, ratio } of row.map((i) => shots[i])) {
-        const cell = document.createElement("div");
-        cell.className = "photo";
-        cell.style.cssText = `flex:${ratio} 1 0;aspect-ratio:${ratio}`;
-        const a = document.createElement("a");
-        a.href = urls.get(path) ?? "#"; a.target = "_blank"; a.rel = "noreferrer"; a.append(img);
-        cell.append(a);
-        if (editable) {
-          const b = document.createElement("button");
-          b.type = "button"; b.className = "btn sm danger"; b.textContent = "삭제";
-          b.onclick = async () => {
-            await sb.storage.from(BUCKET).remove([path]);
-            f.photos = f.photos.filter((x) => x !== path);
-            changed(); photosBlock(el, true);
-          };
-          cell.append(b);
-        }
-        line.append(cell);
+    const ratios = shots.map((s) => Math.min(4, Math.max(0.25, s.ratio)));
+    const cells = shots.map(({ path, img }) => {
+      const cell = document.createElement("div");
+      cell.className = "photo";
+      const a = document.createElement("a");
+      a.href = urls.get(path) ?? "#"; a.target = "_blank"; a.rel = "noreferrer"; a.append(img);
+      cell.append(a);
+      if (editable) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn sm danger"; b.textContent = "삭제";
+        b.onclick = async () => {
+          await sb.storage.from(BUCKET).remove([path]);
+          f.photos = f.photos.filter((x) => x !== path);
+          changed(); photosBlock(el, true);
+        };
+        cell.append(b);
       }
-      return line;
-    }));
+      return cell;
+    });
+    const build = (node) => {
+      if (!node.kids) return cells[node.i];
+      const part = document.createElement("div");
+      part.className = "photo-split";
+      part.style.flexDirection = node.dir;
+      part.append(...node.kids.map((kid) => { const k = build(kid); k.style.flex = `${100 * (node.dir === "row" ? kid.r : 1 / kid.r)} 1 0`; return k; }));
+      return part;
+    };
+    // 높이는 옆 칸에 맞춰 늘어나고, 적어도 사진 수에 맞는 만큼은 됨. 칸 모양이 바뀌면 다시 배치
+    let shape = 0;
+    const layout = () => {
+      const w = box.clientWidth;
+      if (!w) return;
+      box.style.minHeight = `${Math.round(w * (ratios.length === 1 ? Math.min(1.3, 1 / ratios[0]) : Math.min(1.8, 0.6 + 0.15 * ratios.length)))}px`;
+      const now = w / box.clientHeight;
+      if (shape && Math.abs(now / shape - 1) < 0.03) return;
+      shape = now;
+      box.replaceChildren(build(collage(ratios, now)));
+    };
+    box.replaceChildren(build(collage(ratios, 1))); // 비어 있으면 숨겨져서 크기를 잴 수 없음
+    layout();
+    new ResizeObserver(layout).observe(box);
   }
 
   /* 時間記録 */
