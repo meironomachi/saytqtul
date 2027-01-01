@@ -6,7 +6,7 @@ import { expand, feedUrl, range } from "./ics.js";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const ALLOWED = ["https://meiro.kr", "https://www.meiro.kr"];
-const MAX = 15 * 1024 * 1024, DAYS = 15, FEEDS = 8;
+const MAX = 15 * 1024 * 1024, DAYS = 1, FEEDS = 20;
 
 function cors(origin: string | null) {
   return {
@@ -52,17 +52,37 @@ Deno.serve(async (req) => {
     return await r.json() as { id: string; url: string; name: string }[];
   };
   const body = await req.json().catch(() => ({}));
+  const notes: string[] = []; let added = 0;
+  // 한 번의 요청에서 같은 주소는 한 번만 받음
+  const cache = new Map<string, Promise<{ name: string; events: unknown[]; error: string }>>();
+  const load = (url: string) => {
+    if (!cache.has(url)) cache.set(url, read(url).then((x) => ({ ...x, error: "" }), (e) => ({ name: "", events: [], error: (e as Error).message })));
+    return cache.get(url)!;
+  };
   try {
     if (body.action === "save") {
-      const url = feedUrl(body.url);
-      if (!url) return json({ error: "구글 캘린더의 iCal 주소가 아닙니다. https://calendar.google.com/calendar/ical/ 로 시작하고 basic.ics 로 끝나는 주소를 넣어 주십시오." });
-      const have = await list();
-      if (have.some((f) => f.url === url)) return json({ error: "이미 연결한 캘린더입니다." });
-      if (have.length >= FEEDS) return json({ error: `캘린더는 ${FEEDS}개까지 연결할 수 있습니다.` });
-      const { name } = await read(url);
-      const r = await fetch(table, { method: "POST", headers: own, body: JSON.stringify({ url, name: name || "구글 캘린더" }) });
-      await r.body?.cancel();
-      if (!r.ok) return json({ error: "저장하지 못했습니다." });
+      // 주소 여러 개를 한꺼번에. 되는 것은 저장하고, 안 되는 것은 몇 번째인지와 까닭을 알려 줌
+      const raw: string[] = (Array.isArray(body.urls) ? body.urls : [body.url]).map((x: unknown) => String(x ?? "").trim()).filter(Boolean).slice(0, 50);
+      const have = new Set((await list()).map((f) => f.url));
+      const fresh: { url: string; n: number }[] = [];
+      raw.forEach((x, i) => {
+        const url = feedUrl(x);
+        if (!url) notes.push(`${i + 1}번째: 구글 캘린더의 iCal 주소가 아닙니다.`);
+        else if (have.has(url)) notes.push(`${i + 1}번째: 이미 연결한 캘린더입니다.`);
+        else if (have.size >= FEEDS) notes.push(`${i + 1}번째: 캘린더는 ${FEEDS}개까지 연결할 수 있습니다.`);
+        else { have.add(url); fresh.push({ url, n: i + 1 }); }
+      });
+      const got = await Promise.all(fresh.map((f) => load(f.url)));
+      const rows = fresh.flatMap((f, i) => {
+        if (got[i].error) { notes.push(`${f.n}번째: ${got[i].error}`); return []; }
+        return [{ url: f.url, name: got[i].name || "구글 캘린더" }];
+      });
+      if (rows.length) {
+        const r = await fetch(table, { method: "POST", headers: own, body: JSON.stringify(rows) });
+        await r.body?.cancel();
+        if (!r.ok) return json({ error: "저장하지 못했습니다." });
+      }
+      added = rows.length;
     } else if (body.action === "remove") {
       if (!/^[0-9a-f-]{36}$/.test(String(body.id))) return json({ error: "잘못된 요청입니다." });
       const r = await fetch(`${table}?id=eq.${body.id}`, { method: "DELETE", headers: own });
@@ -70,8 +90,8 @@ Deno.serve(async (req) => {
       if (!r.ok) return json({ error: "연결을 끊지 못했습니다." });
     }
     const feeds = await list();
-    const got = await Promise.all(feeds.map((f) => read(f.url).then((x) => ({ events: x.events, error: "" }), (e) => ({ events: [], error: (e as Error).message }))));
-    return json({ feeds: feeds.map((f, i) => ({ id: f.id, name: f.name, error: got[i].error })), events: got.flatMap((g) => g.events) });
+    const got = await Promise.all(feeds.map((f) => load(f.url)));
+    return json({ feeds: feeds.map((f, i) => ({ id: f.id, name: f.name, error: got[i].error })), events: got.flatMap((g) => g.events), added, notes });
   } catch (e) {
     return json({ error: (e as Error).message });
   }
