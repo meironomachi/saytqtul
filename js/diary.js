@@ -145,7 +145,8 @@ export function plainText(content) {
   if (!isRich(content)) return content ?? "";
   return content.slice(RICH_MARK.length)
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(div|p)>/gi, "\n")
+    .replace(/<\/(div|p|li|blockquote)>/gi, "\n")
+    .replace(/<span data-note="([^"]*)"><\/span>/g, "[$1]")
     .replace(/<[^>]*>/g, "")
     .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m])
     .replace(/\n+$/, "");
@@ -300,12 +301,12 @@ export function outlinePath({ from, to }) {
   return d;
 }
 
-/** 25%로 칠한 색 위의 글자색: 같은 색을 쓰되, 흐린 색이면 읽힐 만큼만 진하게(다크모드는 밝게) */
+/** 12.5%로 칠한 색 위의 글자색: 같은 색을 쓰되, 흐린 색이면 읽힐 만큼만 진하게(다크모드는 밝게) */
 export function noteInk(hex, dark = false) {
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const lum = (c) => { const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const color = rgb(hex), paper = rgb(dark ? "#26201b" : "#fffdf8"), end = dark ? 255 : 0;
-  const fill = lum(color.map((v, i) => v * 0.25 + paper[i] * 0.75));
+  const fill = lum(color.map((v, i) => v * 0.125 + paper[i] * 0.875));
   for (let k = 0; ; k += 0.05) {
     const ink = color.map((v) => Math.round(v + (end - v) * Math.min(k, 1)));
     const [a, b] = [lum(ink), fill].sort((x, y) => y - x);

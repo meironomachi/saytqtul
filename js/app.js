@@ -1,12 +1,12 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011154";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=202701011157";
 import {
   MAX_MOODS, HOURS, SLOTS_PER_HOUR, WEATHER, RATINGS, addMood, slotIndex, paintRange, minutesByLabel, durationText, shortDuration,
   draftKey, readDraft, searchEntries, searchMemos, monthlyReport, ymd, parseDay, addDays, isDay, monthCells, safeColor,
   clockText, clockOffset, plainText, readingSlots, mergeReading,
   normalizePage, isPageEmpty, weatherOf, sleepHours, timeBlocks, setTimeNote, trimTimeNotes, strokeNotes, noteBox, textEms, slotTime, splitHalves, outlinePath, noteInk,
   normalizeHabits, toggleDay, isMonth, addMonths, shelfMonths, collage,
-} from "./diary.js?v=202701011154";
-import { richEditor, toHtml } from "./richtext.js?v=202701011154";
+} from "./diary.js?v=202701011157";
+import { richEditor, toHtml } from "./richtext.js?v=202701011157";
 
 const BUCKET = "diary-photos";
 const app = document.getElementById("app");
@@ -945,7 +945,7 @@ async function entryPanel(root, day, date, written, current) {
       }).join("");
     };
     const paintCells = () => {
-      $$("[data-slot]", el).forEach((c) => { const l = byId.get(f.timetable[c.dataset.slot]); c.style.background = l ? `color-mix(in srgb, ${l.color} 25%, transparent)` : ""; });
+      $$("[data-slot]", el).forEach((c) => { const l = byId.get(f.timetable[c.dataset.slot]); c.style.background = l ? `color-mix(in srgb, ${l.color} 12.5%, transparent)` : ""; });
       drawTotals(); drawBlocks(); drawNotes();
     };
     paintCells();
