@@ -1,9 +1,13 @@
 // 구글 할 일 목록의 읽기, 넣기, 체크, 지우기
 import { bodyOf, part, Problem, text, withGoogle } from "../server/google.js";
+import { readReminders } from "../server/reminders.js";
 import { API, readTodos } from "../server/tasks.js";
 
 export function GET(req: Request) {
-  return withGoogle(req, readTodos);
+  return withGoogle(req, async (call) => {
+    const [{ todos }, reminders] = await Promise.all([readTodos(call), readReminders()]);
+    return { todos: [...todos, ...reminders] };
+  });
 }
 
 export function POST(req: Request) {

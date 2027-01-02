@@ -14,6 +14,12 @@ function DueTag({ due, today }: { due: string; today: string }) {
 }
 
 export function TodoRow({ t, today, onToggle }: { t: Todo; today: string; onToggle: () => void }) {
+  if (t.from === "reminders") return (
+    <div className="card flex min-h-16 w-full items-center gap-3 p-3">
+      <span className="min-w-0 flex-1"><span className="block text-[16px] font-medium">{t.title}</span><span className="meta mt-1 block">{t.list}{t.time ? ` · ${t.time}` : ""}</span></span>
+      {t.due && <DueTag due={t.due} today={today} />}
+    </div>
+  );
   return (
     <SwipeRow onSwipe={(dir) => { if ((dir === 1) !== t.done) onToggle(); }}>
       <button type="button" role="checkbox" aria-checked={t.done} onClick={onToggle} className="card flex min-h-16 w-full items-center gap-3 p-3 text-left">
