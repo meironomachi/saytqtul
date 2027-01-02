@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { Todo } from "@/lib/types";
 import { daysBetween } from "@/lib/dates";
 import { Icon } from "./Icon";
-import { Bar, GlowRing, Pill, QuietButton, Segments, SwipeRow } from "./ui";
+import { Bar, GlowRing, Pill, QuietButton, Segments, SmallButton, SwipeRow } from "./ui";
 
 function DueTag({ due, today }: { due: string; today: string }) {
   const n = daysBetween(today, due);
@@ -13,19 +13,40 @@ function DueTag({ due, today }: { due: string; today: string }) {
   return <Pill tone={n <= 3 ? "warn" : "ok"}>D-{n}</Pill>;
 }
 
-export function TodoRow({ t, today, onToggle }: { t: Todo; today: string; onToggle: () => void }) {
+export const isSkipped = (t: Todo, today: string) => !t.done && t.skipped === today;
+
+/** 왼쪽 칸은 바로 체크, 글을 누르면 '완료하기'와 '오늘은 넘기기'가 펼쳐진다. 끝낸 것과 넘긴 것은 글자만 흐리게 */
+export function TodoRow({ t, today, onToggle, onSkip }: { t: Todo; today: string; onToggle: () => void; onSkip: () => void }) {
+  const [open, setOpen] = useState(false);
+  const skipped = isSkipped(t, today);
+  const act = (work: () => void) => () => { setOpen(false); work(); };
   return (
     <SwipeRow onSwipe={(dir) => { if ((dir === 1) !== t.done) onToggle(); }}>
-      <button type="button" role="checkbox" aria-checked={t.done} onClick={onToggle} className="card flex min-h-16 w-full items-center gap-3 p-3 text-left">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${t.done ? "bg-[var(--accent)] text-white" : "inset border-2 border-[var(--face-edge)]"}`}>
-          {t.done && <Icon name="tick" className="check-pop" />}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className={`block text-[16px] font-medium ${t.done ? "text-[var(--sub)] line-through" : ""}`}>{t.title}</span>
-          {t.list && <span className="meta mt-1 block">{t.list}{t.time ? ` · ${t.time}` : ""}</span>}
-        </span>
-        {t.due && !t.done && <DueTag due={t.due} today={today} />}
-      </button>
+      <div className="card">
+        <div className="flex min-h-16 items-center gap-1 p-2">
+          <button type="button" role="checkbox" aria-checked={t.done} aria-label={t.title} onClick={act(onToggle)} className="press flex h-12 w-12 shrink-0 items-center justify-center">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${t.done ? "bg-[var(--accent)] text-white" : "inset border-2 border-[var(--face-edge)]"}`}>
+              {t.done && <Icon name="tick" className="check-pop" />}
+            </span>
+          </button>
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 px-2 text-left">
+            <span className="min-w-0 flex-1">
+              <span className={`flex items-baseline gap-2 text-[16px] font-medium ${t.done || skipped ? "text-[var(--sub)]" : ""}`}>
+                {t.color && <i aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full" style={{ background: t.color }} />}
+                <span className="min-w-0">{t.title}</span>
+              </span>
+              {t.list && <span className="meta mt-1 block">{t.list}{t.time ? ` · ${t.time}` : ""}</span>}
+            </span>
+            {skipped ? <Pill>오늘은 넘김</Pill> : t.due && !t.done && <DueTag due={t.due} today={today} />}
+          </button>
+        </div>
+        {open && (
+          <div className="lrow-open expand flex flex-wrap gap-2 !bg-transparent px-4 pb-4">
+            <SmallButton icon={t.done ? "undo" : "tick"} onClick={act(onToggle)}>{t.done ? "되돌리기" : "완료하기"}</SmallButton>
+            {!t.done && <SmallButton icon={skipped ? "undo" : "next"} onClick={act(onSkip)}>{skipped ? "오늘 하기" : "오늘은 넘기기"}</SmallButton>}
+          </div>
+        )}
+      </div>
     </SwipeRow>
   );
 }
@@ -33,18 +54,18 @@ export function TodoRow({ t, today, onToggle }: { t: Todo; today: string; onTogg
 type Group = "due" | "any";
 const groupOf = (t: Todo): Group => (t.due ? "due" : "any");
 
-type Props = { todos: Todo[]; today: string; onToggle: (id: string) => void; onAdd: (title: string, due: string | null) => void; onClear: (done: Todo[]) => void };
+type Props = { todos: Todo[]; today: string; onToggle: (id: string) => void; onSkip: (id: string) => void; onAdd: (title: string, due: string | null) => void; onClear: (done: Todo[]) => void };
 
-/** 마감이 있는 것은 급한 순서로, 없는 것은 적은 순서로 */
-export default function TodoView({ todos, today, onToggle, onAdd, onClear }: Props) {
+/** 오늘은 넘긴 것은 맨 아래로. 마감이 있는 것은 급한 순서로, 없는 것은 적은 순서로 */
+export default function TodoView({ todos, today, onToggle, onSkip, onAdd, onClear }: Props) {
   const [group, setGroup] = useState<Group>("due");
   const [onlyLeft, setOnlyLeft] = useState(false);
   const [name, setName] = useState("");
   const [due, setDue] = useState(today);
-  const mine = todos.filter((t) => groupOf(t) === group).sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
+  const mine = todos.filter((t) => groupOf(t) === group).sort((a, b) => Number(isSkipped(a, today)) - Number(isSkipped(b, today)) || (a.due ?? "").localeCompare(b.due ?? ""));
   const finished = mine.filter((t) => t.done);
   const count = (g: Group) => { const a = todos.filter((t) => groupOf(t) === g); return `${a.filter((t) => t.done).length}/${a.length}`; };
-  const shown = mine.filter((t) => !onlyLeft || !t.done);
+  const shown = mine.filter((t) => !onlyLeft || (!t.done && !isSkipped(t, today)));
 
   function add(e: FormEvent) {
     e.preventDefault();
@@ -64,7 +85,7 @@ export default function TodoView({ todos, today, onToggle, onAdd, onClear }: Pro
           <button type="button" aria-pressed={onlyLeft} onClick={() => setOnlyLeft(!onlyLeft)} className={`press h-11 rounded-lg px-4 text-[13px] font-medium tracking-normal ${onlyLeft ? "bg-[var(--ink)] text-[var(--bg)]" : "bg-[var(--face)] text-[var(--ink)]"}`}>남은 것만</button>
         </div>
         <Bar label="끝낸 비율" value={mine.length ? finished.length / mine.length : 0} />
-        <p className="meta">오른쪽으로 밀면 끝냄, 왼쪽으로 밀면 되돌려요.</p>
+        <p className="meta">글을 누르면 완료하거나 오늘은 넘길 수 있어요.</p>
       </div>
 
       <form onSubmit={add} className="card flex flex-col gap-1 p-1">
@@ -81,7 +102,7 @@ export default function TodoView({ todos, today, onToggle, onAdd, onClear }: Pro
       </form>
 
       <div className="flex flex-col gap-2">
-        {shown.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} />)}
+        {shown.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} onSkip={() => onSkip(t.id)} />)}
         {shown.length === 0 && <p className="py-8 text-center text-[14px] text-[var(--sub)]">{mine.length ? "남은 게 없어요." : "아직 적은 게 없어요. 위 칸에 적고 더하기를 누르세요."}</p>}
       </div>
       {shown.some((t) => t.from === "reminders") && <p className="meta px-1">미리 알림에서 온 것은 여기서만 체크돼요. 아이폰 미리 알림 앱은 바뀌지 않아요.</p>}

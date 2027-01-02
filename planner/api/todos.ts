@@ -2,12 +2,13 @@
 import { bodyOf, part, Problem, text, originOf, withGoogle } from "../server/google.js";
 import { hasStore, load, send } from "../server/push.js";
 import { LIST, markReminder, readReminders } from "../server/reminders.js";
+import { readSkips, setSkip, skipKey } from "../server/skips.js";
 import { API, readTodos } from "../server/tasks.js";
 
 export function GET(req: Request) {
   return withGoogle(req, async (call) => {
-    const [{ todos }, reminders] = await Promise.all([readTodos(call), readReminders()]);
-    return { todos: [...todos, ...reminders] };
+    const [{ todos }, reminders, skips] = await Promise.all([readTodos(call), readReminders(), readSkips()]);
+    return { todos: [...todos, ...reminders].map((t) => ({ ...t, skipped: skips.get(skipKey(t)) ?? null })) };
   });
 }
 
@@ -23,6 +24,7 @@ export function POST(req: Request) {
 export function PATCH(req: Request) {
   return withGoogle(req, async (call, _s, e) => {
     const b = await bodyOf(req);
+    if ("skip" in b) return setSkip(skipKey({ listId: text(b.listId), id: text(b.id) }), b.skip);
     if (typeof b.done !== "boolean") throw new Problem(400, "bad");
     if (b.listId === LIST) {
       await markReminder(text(b.id), b.done ? "done" : null);

@@ -13,6 +13,7 @@ const shapes = {
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   left: <path d="M14.5 6 8.5 12l6 6" />,
   right: <path d="M9.5 6l6 6-6 6" />,
+  next: <path d="M5 12h14M13 6l6 6-6 6" />,
   up: <path d="M6 14.5 12 8.5l6 6" />,
   down: <path d="M6 9.5l6 6 6-6" />,
   sun: <><circle cx="12" cy="12" r="4" />{rays.map((r) => <path key={r} d="M12 2.5v2" transform={`rotate(${r} 12 12)`} />)}</>,

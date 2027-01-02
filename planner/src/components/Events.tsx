@@ -14,7 +14,7 @@ export const lengthOf = (e: PlanEvent) => (e.start && e.end ? span(Math.max(0, m
  * 일정 한 줄. 왼쪽에 시각과 점, 오른쪽에 제목과 장소.
  * 접힌 줄에는 제목과 장소까지만. 메모와 단추는 눌러서 펼쳤을 때만 보인다.
  */
-export function EventRow({ e, past, order = 0, onEdit }: { e: PlanEvent; past?: boolean; order?: number; onEdit: () => void }) {
+export function EventRow({ e, past, order = 0, onEdit, onDelete }: { e: PlanEvent; past?: boolean; order?: number; onEdit: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const [big, setBig] = useState<DOMRect | null>(null);
   const sub = [e.place, lengthOf(e)].filter(Boolean).join(" · ");
@@ -39,6 +39,7 @@ export function EventRow({ e, past, order = 0, onEdit }: { e: PlanEvent; past?: 
             <div className="flex flex-wrap gap-2">
               <SmallButton icon="open" onClick={(x) => setBig(x.currentTarget.getBoundingClientRect())}>크게 보기</SmallButton>
               {!e.locked && <SmallButton icon="edit" onClick={onEdit}>고치기</SmallButton>}
+              {!e.locked && <SmallButton icon="trash" onClick={onDelete}>지우기</SmallButton>}
             </div>
           </div>
         )}

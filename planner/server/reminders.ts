@@ -7,10 +7,21 @@ import { Problem } from "./google.js";
 import { hasStore, redis } from "./push.js";
 
 export const LIST = "reminders";
+/** 아이폰 미리 알림의 목록 색. 저장소가 공개라서 목록 이름 대신 이름의 지문(sha256 앞 12자)으로 적는다 */
+const COLORS: Record<string, string> = {
+  "b5d87b0a7b5d": "#d9506c",
+  "d4b47a5cf760": "#ea4f3d",
+  "b88882649917": "#f5ce45",
+  "50368d38634b": "#5cc465",
+  "f04498813034": "#3478f5",
+  "188372a653f5": "#b57ad6",
+  "2c81182794f8": "#998666",
+};
+const colorOf = (list: string) => COLORS[createHash("sha256").update(list.trim().normalize("NFC")).digest("hex").slice(0, 12)] ?? null;
 const DONE = "planner:reminders"; // 지문 → "done"(끝냄) 또는 "hidden"(지움)
 
 type Row = { id: string; list: string; title: string; due: string | null; due_time: string | null };
-export type Reminder = { id: string; listId: string; title: string; due: string | null; done: boolean; from: "reminders"; list: string; time: string | null };
+export type Reminder = { id: string; listId: string; title: string; due: string | null; done: boolean; from: "reminders"; list: string; color: string | null; time: string | null };
 
 /** 같은 내용이 둘이면 몇 번째인지까지 넣어 따로 센다. 반복 항목은 날짜가 바뀌면 새 것이 된다 */
 function named(rows: Row[]) {
@@ -49,7 +60,7 @@ export async function readReminders(): Promise<Reminder[]> {
     // 사본에서 사라진 것의 체크는 지운다. 사본이 비어 있으면 갈아 끼우는 중일 수 있어서 그대로 둔다
     const gone = all.length ? [...mark.keys()].filter((k) => !all.some((r) => r.key === k)) : [];
     if (gone.length) await redis("HDEL", DONE, ...gone).catch(() => {});
-    return all.filter((r) => mark.get(r.key) !== "hidden").map((r) => ({ id: r.key, listId: LIST, title: r.title, due: r.due, done: mark.get(r.key) === "done", from: "reminders", list: r.list, time: r.due_time?.slice(0, 5) ?? null }));
+    return all.filter((r) => mark.get(r.key) !== "hidden").map((r) => ({ id: r.key, listId: LIST, title: r.title, due: r.due, done: mark.get(r.key) === "done", from: "reminders", list: r.list, color: colorOf(r.list), time: r.due_time?.slice(0, 5) ?? null }));
   } catch {
     console.error("reminders", "fetch");
     return [];

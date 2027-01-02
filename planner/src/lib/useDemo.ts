@@ -18,6 +18,7 @@ export function useDemo(_day: string, today: string, say: Say): Planner {
       say("지웠어요", () => setEvents((all) => [...all, e]));
     },
     toggle: (id) => setTodos((all) => all.map((t) => (t.id === id ? { ...t, done: !t.done } : t))),
+    skip: (id) => setTodos((all) => all.map((t) => (t.id === id ? { ...t, skipped: t.skipped === today ? null : today } : t))),
     addTodo: (title, due) => setTodos((all) => [...all, { id: crypto.randomUUID(), listId: "", title, due, done: false }]),
     clearTodos: (done) => {
       const ids = new Set(done.map((t) => t.id));

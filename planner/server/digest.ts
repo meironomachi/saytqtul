@@ -1,6 +1,7 @@
 // 알림에 적을 글. 시각은 한국 시간으로 본다
 import { readEvents } from "./calendar.js";
 import type { Call } from "./google.js";
+import { readSkips, skipKey } from "./skips.js";
 import { readTodos } from "./tasks.js";
 
 const HOUR = 3600e3;
@@ -28,7 +29,7 @@ export async function digest(call: Call, slot: Slot, now: number) {
   const today = dayOf(now);
   const tomorrow = dayOf(now + DAY);
   const start = Date.parse(`${today}T00:00:00+09:00`);
-  const [{ events, failed }, { todos }] = await Promise.all([readEvents(call, start, start + 2 * DAY), readTodos(call)]);
+  const [{ events, failed }, { todos }, skips] = await Promise.all([readEvents(call, start, start + 2 * DAY), readTodos(call), readSkips()]);
 
   const linesOf = (day: string, after = 0) => {
     const from = Date.parse(`${day}T00:00:00+09:00`);
@@ -45,7 +46,7 @@ export async function digest(call: Call, slot: Slot, now: number) {
       .map((x) => x.line);
   };
   const due = todos
-    .filter((t) => !t.done && t.due && t.due <= tomorrow)
+    .filter((t) => !t.done && t.due && t.due <= tomorrow && skips.get(skipKey(t)) !== today) // 오늘은 넘긴 것은 뺀다
     .sort((a, b) => a.due!.localeCompare(b.due!))
     .map((t) => `${t.due! < today ? "지난 마감" : t.due === today ? "오늘 마감" : "내일 마감"} ${t.title}`);
   const note = failed.length ? [`${failed.join(", ")} 캘린더는 못 불러왔어요`] : [];

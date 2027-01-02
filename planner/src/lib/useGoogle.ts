@@ -123,6 +123,20 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
       put(!t.done);
       api("todos", "PATCH", { listId: t.listId, id, done: !t.done, title: t.title, list: t.list }).catch((e) => { put(t.done); trouble(e); });
     },
+    skip: (id) => {
+      const t = todos.find((x) => x.id === id);
+      if (!t) return;
+      const put = (day: string | null) => {
+        todoTurn.current++;
+        setTodos((all) => all.map((x) => (x.id === id ? { ...x, skipped: day } : x)));
+        return api("todos", "PATCH", { listId: t.listId, id, skip: day });
+      };
+      const was = t.skipped === today ? today : null;
+      const go = (to: string | null, back: string | null) => put(to).catch((e) => { setTodos((all) => all.map((x) => (x.id === id ? { ...x, skipped: back } : x))); trouble(e); });
+      if (was) { void go(null, today); return; }
+      void go(today, null);
+      say("오늘은 넘겼어요", () => void go(null, today));
+    },
     addTodo: (title, due) => {
       const temp: Todo = { id: `new-${crypto.randomUUID()}`, listId: "", title, due, done: false };
       setTodos((all) => [...all, temp]);

@@ -6,7 +6,7 @@ import { MonthGrid, WeekStrip } from "@/components/Dates";
 import { EventRow, EventSheet, NowLine } from "@/components/Events";
 import { Icon } from "@/components/Icon";
 import TabShell, { type TabDef } from "@/components/TabShell";
-import TodoView, { TodoRow } from "@/components/Todos";
+import TodoView, { isSkipped, TodoRow } from "@/components/Todos";
 import { Bar, Field, GlowRing, IconButton, Pill, PrimaryButton, QuietButton, Toast } from "@/components/ui";
 import { addDays, clock, dayNo, keyOf, longDate, minutes, shortDate, span, weekday } from "@/lib/dates";
 import type { Note, PlanEvent, Todo } from "@/lib/types";
@@ -86,13 +86,13 @@ function Planner({ now }: { now: number }) {
     onAlarm: () => setAlarm(true),
     onRefresh: async () => { if (spinning) return; setSpinning(true); await data.refresh(); setSpinning(false); },
   };
-  const list = (d: string) => <DayList key={d} day={d} today={today} time={time} events={of(d)} waiting={data.waiting(d)} onEdit={setEdit} onAdd={() => setEdit(blank(d))} />;
+  const list = (d: string) => <DayList key={d} day={d} today={today} time={time} events={of(d)} waiting={data.waiting(d)} onEdit={setEdit} onDelete={data.remove} onAdd={() => setEdit(blank(d))} />;
 
   return (
     <main>
       <TabShell tabs={TABS} tab={tab} onTab={setTab}>
         {(id) => {
-          if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} head={head} waiting={data.waiting(day)} onToggle={data.toggle} countOf={countOf} onDay={setDay} list={list} />;
+          if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} head={head} waiting={data.waiting(day)} onToggle={data.toggle} onSkip={data.skip} countOf={countOf} onDay={setDay} list={list} />;
           if (id === "month")
             return (
               <>
@@ -107,7 +107,7 @@ function Planner({ now }: { now: number }) {
           return (
             <>
               <ScreenHead {...head} title="할 일" eyebrow={longDate(today)} />
-              <TodoView todos={todos} today={today} onToggle={data.toggle} onAdd={data.addTodo} onClear={data.clearTodos} />
+              <TodoView todos={todos} today={today} onToggle={data.toggle} onSkip={data.skip} onAdd={data.addTodo} onClear={data.clearTodos} />
               {!data.demo && <div className="mx-4 mt-8"><QuietButton onClick={data.logout}>로그아웃</QuietButton></div>}
             </>
           );
@@ -221,7 +221,7 @@ function ScreenHead({ title, eyebrow, demo, spinning, onAlarm, onRefresh, childr
   );
 }
 
-function TodayView({ day, today, time, events, todayEvents, todos, head, waiting, onToggle, countOf, onDay, list }: { day: string; today: string; time: string; events: PlanEvent[]; todayEvents: PlanEvent[]; todos: Todo[]; head: Head; waiting: boolean; onToggle: (id: string) => void; countOf: (d: string) => number; onDay: (d: string) => void; list: (d: string) => ReactNode }) {
+function TodayView({ day, today, time, events, todayEvents, todos, head, waiting, onToggle, onSkip, countOf, onDay, list }: { day: string; today: string; time: string; events: PlanEvent[]; todayEvents: PlanEvent[]; todos: Todo[]; head: Head; waiting: boolean; onToggle: (id: string) => void; onSkip: (id: string) => void; countOf: (d: string) => number; onDay: (d: string) => void; list: (d: string) => ReactNode }) {
   const touch = useRef<{ x: number; y: number } | null>(null);
   const isToday = day === today;
   const start = (e: TouchEvent) => { touch.current = (e.target as HTMLElement).closest("[role=dialog], input, textarea") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
@@ -243,26 +243,26 @@ function TodayView({ day, today, time, events, todayEvents, todos, head, waiting
           <WeekStrip day={day} today={today} onDay={onDay} countOf={countOf} />
           <div className="mt-2">{list(day)}</div>
         </section>
-        {isToday && <DueSoon todos={todos} today={today} onToggle={onToggle} />}
+        {isToday && <DueSoon todos={todos} today={today} onToggle={onToggle} onSkip={onSkip} />}
       </div>
     </div>
   );
 }
 
-/** 가까운 마감: 지난 것과 일주일 안의 것, 급한 것부터 */
-function DueSoon({ todos, today, onToggle }: { todos: Todo[]; today: string; onToggle: (id: string) => void }) {
-  const near = todos.filter((t) => t.due && t.due <= addDays(today, 7)).sort((a, b) => a.due!.localeCompare(b.due!));
+/** 가까운 마감: 지난 것과 일주일 안의 것, 급한 것부터. 오늘은 넘긴 것은 뺀다 */
+function DueSoon({ todos, today, onToggle, onSkip }: { todos: Todo[]; today: string; onToggle: (id: string) => void; onSkip: (id: string) => void }) {
+  const near = todos.filter((t) => t.due && t.due <= addDays(today, 7) && !isSkipped(t, today)).sort((a, b) => a.due!.localeCompare(b.due!));
   return (
     <section className="mx-4 mt-4 flex flex-col gap-2">
       <h2 className="t-title mb-2">가까운 마감</h2>
-      {near.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} />)}
+      {near.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} onSkip={() => onSkip(t.id)} />)}
       {near.length === 0 && <p className="text-[14px] text-[var(--sub)]">일주일 안에 마감이 없어요.</p>}
     </section>
   );
 }
 
 /** 하루 목록. 날짜를 넘긴 방향에서 미끄러져 들어온다 */
-function DayList({ day, today, time, events, waiting, onEdit, onAdd }: { day: string; today: string; time: string; events: PlanEvent[]; waiting: boolean; onEdit: (e: PlanEvent) => void; onAdd: () => void }) {
+function DayList({ day, today, time, events, waiting, onEdit, onDelete, onAdd }: { day: string; today: string; time: string; events: PlanEvent[]; waiting: boolean; onEdit: (e: PlanEvent) => void; onDelete: (e: PlanEvent) => void; onAdd: () => void }) {
   const isPast = (e: PlanEvent) => e.day < today || (e.day === today && !!e.start && (e.end ?? e.start) <= time);
   const nowAt = day === today && events.length ? events.findIndex((e) => e.start && e.start > time) : -2; // -1이면 맨 끝
   return (
@@ -271,7 +271,7 @@ function DayList({ day, today, time, events, waiting, onEdit, onAdd }: { day: st
         {events.map((e, i) => (
           <Fragment key={e.id}>
             {nowAt === i && <NowLine time={time} />}
-            <EventRow e={e} order={i} past={isPast(e)} onEdit={() => onEdit(e)} />
+            <EventRow e={e} order={i} past={isPast(e)} onEdit={() => onEdit(e)} onDelete={() => onDelete(e)} />
           </Fragment>
         ))}
         {nowAt === -1 && <NowLine time={time} />}
