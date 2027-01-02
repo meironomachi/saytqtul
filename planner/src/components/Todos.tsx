@@ -56,16 +56,16 @@ const groupOf = (t: Todo): Group => (t.due ? "due" : "any");
 
 type Props = { todos: Todo[]; today: string; onToggle: (id: string) => void; onSkip: (id: string) => void; onAdd: (title: string, due: string | null) => void; onClear: (done: Todo[]) => void };
 
-/** 오늘은 넘긴 것은 맨 아래로. 마감이 있는 것은 급한 순서로, 없는 것은 적은 순서로 */
+/** 오늘은 넘긴 것도 제자리에 흐리게 남긴다. 마감이 있는 것은 급한 순서로, 없는 것은 적은 순서로 */
 export default function TodoView({ todos, today, onToggle, onSkip, onAdd, onClear }: Props) {
   const [group, setGroup] = useState<Group>("due");
   const [onlyLeft, setOnlyLeft] = useState(false);
   const [name, setName] = useState("");
   const [due, setDue] = useState(today);
-  const mine = todos.filter((t) => groupOf(t) === group).sort((a, b) => Number(isSkipped(a, today)) - Number(isSkipped(b, today)) || (a.due ?? "").localeCompare(b.due ?? ""));
+  const mine = todos.filter((t) => groupOf(t) === group).sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
   const finished = mine.filter((t) => t.done);
   const count = (g: Group) => { const a = todos.filter((t) => groupOf(t) === g); return `${a.filter((t) => t.done).length}/${a.length}`; };
-  const shown = mine.filter((t) => !onlyLeft || (!t.done && !isSkipped(t, today)));
+  const shown = mine.filter((t) => !onlyLeft || !t.done);
 
   function add(e: FormEvent) {
     e.preventDefault();

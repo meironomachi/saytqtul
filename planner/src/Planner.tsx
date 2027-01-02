@@ -6,7 +6,7 @@ import { MonthGrid, WeekStrip } from "@/components/Dates";
 import { EventRow, EventSheet, NowLine } from "@/components/Events";
 import { Icon } from "@/components/Icon";
 import TabShell, { type TabDef } from "@/components/TabShell";
-import TodoView, { isSkipped, TodoRow } from "@/components/Todos";
+import TodoView, { TodoRow } from "@/components/Todos";
 import { Bar, Field, GlowRing, IconButton, Pill, PrimaryButton, QuietButton, Toast } from "@/components/ui";
 import { addDays, clock, dayNo, keyOf, longDate, minutes, shortDate, span, weekday } from "@/lib/dates";
 import type { Note, PlanEvent, Todo } from "@/lib/types";
@@ -249,9 +249,9 @@ function TodayView({ day, today, time, events, todayEvents, todos, head, waiting
   );
 }
 
-/** 가까운 마감: 지난 것과 일주일 안의 것, 급한 것부터. 오늘은 넘긴 것은 뺀다 */
+/** 가까운 마감: 지난 것과 일주일 안의 것, 급한 것부터. 오늘은 넘긴 것도 흐리게 남긴다 */
 function DueSoon({ todos, today, onToggle, onSkip }: { todos: Todo[]; today: string; onToggle: (id: string) => void; onSkip: (id: string) => void }) {
-  const near = todos.filter((t) => t.due && t.due <= addDays(today, 7) && !isSkipped(t, today)).sort((a, b) => a.due!.localeCompare(b.due!));
+  const near = todos.filter((t) => t.due && t.due <= addDays(today, 7)).sort((a, b) => a.due!.localeCompare(b.due!));
   return (
     <section className="mx-4 mt-4 flex flex-col gap-2">
       <h2 className="t-title mb-2">가까운 마감</h2>
