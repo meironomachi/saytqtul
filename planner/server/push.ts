@@ -9,10 +9,17 @@ const KEY = "planner:notify";
 
 /* ── 저장 공간 ── */
 
-const storeEnv = () => ({
-  url: process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL,
-  token: process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN,
-});
+/** 연결할 때 이름 앞에 다른 글자(Prefix)를 붙였어도 주소와 열쇠의 짝을 찾는다 */
+function storeEnv() {
+  for (const [name, url] of Object.entries(process.env)) {
+    if (!url?.startsWith("https://") || !/(KV_REST_API|UPSTASH_REDIS_REST)_URL$/.test(name)) continue;
+    const token = process.env[name.replace(/URL$/, "TOKEN")];
+    if (token) return { url, token };
+  }
+  return { url: undefined, token: undefined };
+}
+/** 저장 공간과 관련된 환경변수의 이름. 못 찾을 때 본인에게 보여 준다. 값은 내보내지 않는다 */
+export const storeNames = () => Object.keys(process.env).filter((n) => /KV_|REDIS|UPSTASH/.test(n)).sort();
 export const hasStore = () => { const s = storeEnv(); return !!(s.url && s.token); };
 
 export async function redis<T>(...command: string[]): Promise<T> {

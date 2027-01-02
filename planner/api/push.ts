@@ -1,9 +1,9 @@
 // 알림 켜기, 끄기, 시험 삼아 보내기
 import { bodyOf, originOf, Problem, text, withGoogle } from "../server/google.js";
-import { hasStore, load, publicKey, send, store, subOf } from "../server/push.js";
+import { hasStore, load, publicKey, send, store, storeNames, subOf } from "../server/push.js";
 
 export function GET(req: Request) {
-  return withGoogle(req, async (_call, _s, e) => ({ ready: hasStore(), publicKey: publicKey(e) }));
+  return withGoogle(req, async (_call, _s, e) => ({ ready: hasStore(), names: hasStore() ? [] : storeNames(), publicKey: publicKey(e) }));
 }
 
 /** 이 기기를 적어 둔다. 앱을 열 때마다 불러서 구글 열쇠도 새것으로 바꾼다 */

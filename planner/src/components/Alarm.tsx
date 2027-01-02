@@ -1,7 +1,7 @@
 // 알림 켜고 끄는 창
 import { useEffect, useState } from "react";
 import { why } from "@/lib/api";
-import { pushState, sendTest, turnOff, turnOn, type PushState } from "@/lib/push";
+import { pushState, sendTest, storeNames, turnOff, turnOn, type PushState } from "@/lib/push";
 import type { Say } from "@/lib/types";
 import { PrimaryButton, QuietButton, Sheet } from "./ui";
 
@@ -18,6 +18,8 @@ export function AlarmSheet({ onClose, say }: { onClose: () => void; say: Say }) 
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const [names, setNames] = useState<string[] | null>(null);
+  useEffect(() => { if (state === "store") storeNames().then(setNames, () => {}); }, [state]);
   useEffect(() => { pushState().then(setState, (e) => setProblem(why(e))); }, []);
 
   async function run(work: () => Promise<PushState | void>, done?: string) {
@@ -40,6 +42,7 @@ export function AlarmSheet({ onClose, say }: { onClose: () => void; say: Say }) 
       <div className="flex flex-col gap-4">
         {state ? <p className="text-[16px] leading-relaxed">{TEXT[state]}</p> : !problem && <div aria-label="확인하는 중" className="inset h-12 animate-pulse rounded-lg" />}
         {problem && <p role="alert" className="text-[13px] tracking-normal text-[var(--bad-ink)]">{problem}</p>}
+        {state === "store" && names && <p className="meta break-all">{names.length ? `서버에 보이는 이름: ${names.join(", ")}` : "서버에 보이는 저장 공간 이름이 하나도 없어요. 이 프로젝트의 Production에 연결됐는지 봐 주세요."}</p>}
         {state === "off" && <PrimaryButton disabled={busy} onClick={() => run(turnOn)}>{busy ? "켜는 중" : "알림 켜기"}</PrimaryButton>}
         {state === "on" && (
           <div className="flex flex-col gap-2">

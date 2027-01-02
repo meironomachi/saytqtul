@@ -8,6 +8,9 @@ const isApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.plat
 const installed = () => matchMedia("(display-mode: standalone)").matches;
 const current = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() ?? null;
 
+/** 저장 공간을 못 찾았을 때, 서버에 보이는 비슷한 이름들 */
+export const storeNames = async () => (await api<{ names: string[] }>("push")).names;
+
 export async function pushState(): Promise<PushState> {
   if (!able()) return isApple() && !installed() ? "install" : "unsupported";
   if (Notification.permission === "denied") return "denied";
