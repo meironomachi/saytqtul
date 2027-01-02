@@ -1,5 +1,5 @@
 "use client";
-// 날짜 고르기 두 가지: 한 주 줄, 한 달 달력. 고른 칸은 주황 알약이 미끄러져 간다.
+// 날짜 고르기 두 가지: 한 주 줄, 한 달 달력. 고른 칸은 남색 알약이 미끄러져 간다.
 import type { CSSProperties } from "react";
 import { addDays, addMonths, dayNo, longDate, monthGrid, monthName, weekOf, weekday } from "@/lib/dates";
 import { Icon, type IconName } from "./Icon";

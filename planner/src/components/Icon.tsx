@@ -29,7 +29,7 @@ const shapes = {
 
 export type IconName = keyof typeof shapes;
 
-/* 아래 바에서 고른 칸은 속이 찬 모양. 안쪽 선은 알약과 같은 주황이라 뚫린 것처럼 보인다.
+/* 아래 바에서 고른 칸은 속이 찬 모양. 안쪽 선은 알약과 같은 남색이라 뚫린 것처럼 보인다.
    탭 아이콘을 바꾸면 여기에도 하나 더한다. 없으면 선 모양이 그대로 나온다. */
 const cut = { stroke: "var(--accent)" };
 const solids: Partial<Record<IconName, ReactNode>> = {
