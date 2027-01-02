@@ -14,7 +14,11 @@ export type PlanEvent = {
   link?: string;
 };
 
-export type Todo = { id: string; listId: string; title: string; due: string | null; done: boolean };
+export type Todo = {
+  id: string; listId: string; title: string; due: string | null; done: boolean;
+  /** 애플 미리 알림에서 온 것. 여기서는 읽기만 된다 */
+  from?: "reminders"; list?: string; time?: string | null;
+};
 
 export type Note = { text: string; undo?: () => void };
 export type Say = (text: string, undo?: () => void) => void;
