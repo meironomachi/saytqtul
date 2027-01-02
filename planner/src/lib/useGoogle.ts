@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, why } from "./api";
 import { changesOf, rowsOf, type RawEvent } from "./convert";
-import { addDays, monthGrid, toDate } from "./dates";
+import { addDays, longDate, monthGrid, toDate } from "./dates";
 import { keepOn, turnOff } from "./push";
-import type { Calendar, Planner, PlanEvent, Say, Todo } from "./types";
+import type { Calendar, Planner, PlanEvent, Say, Todo, TodoList } from "./types";
 
 /** 달력에 한 번에 보이는 날들 */
 const rangeOf = (day: string) => { const g = monthGrid(day); return { key: day.slice(0, 7), from: g[0], to: g[g.length - 1] }; };
@@ -16,6 +16,7 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [events, setEvents] = useState<PlanEvent[]>([]);
   const [todos, setTodos] = useState<Todo[]>([]);
+  const [lists, setLists] = useState<TodoList[]>([]);
   const [months, setMonths] = useState<string[]>([]); // 받아 온 달
   const at = useRef(new Map<string, number>()); // 달마다 마지막으로 부른 때
   const todoTurn = useRef(0);
@@ -55,7 +56,8 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
   const loadTodos = useCallback(async () => {
     const turn = ++todoTurn.current;
     try {
-      const r = await api<{ todos: Todo[] }>("todos");
+      const r = await api<{ todos: Todo[]; lists: TodoList[] }>("todos");
+      setLists(r.lists);
       if (turn === todoTurn.current) setTodos(r.todos);
       return true;
     } catch (e) { trouble(e); return false; }
@@ -101,7 +103,7 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
   const retry = () => { setStatus("loading"); at.current.clear(); void loadEvents(today); void loadEvents(day); void loadTodos(); };
 
   return {
-    status, demo: false, missing, calendars,
+    status, demo: false, missing, calendars, lists,
     events: events.filter((e) => !hidden.includes(e.id)),
     todos: todos.filter((t) => !hidden.includes(t.id)),
     waiting: (d) => !months.includes(d.slice(0, 7)),
@@ -119,9 +121,17 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
       const t = todos.find((x) => x.id === id);
       if (!t) return;
       todoTurn.current++; // 받아 오던 옛 목록이 덮어쓰지 않게
-      const put = (done: boolean) => setTodos((all) => all.map((x) => (x.id === id ? { ...x, done } : x)));
+      const set = (v: Partial<Todo>) => { todoTurn.current++; setTodos((all) => all.map((x) => (x.id === id ? { ...x, ...v } : x))); };
+      const put = (done: boolean) => set({ done });
       put(!t.done);
-      api("todos", "PATCH", { listId: t.listId, id, done: !t.done, title: t.title, list: t.list }).catch((e) => { put(t.done); trouble(e); });
+      api<{ next?: string }>("todos", "PATCH", { listId: t.listId, id, done: !t.done, title: t.title, list: t.list, repeat: t.repeat ?? null, today }).then(({ next }) => {
+        if (!next) return;
+        set({ done: false, due: next, skipped: null });
+        say(`끝냈어요. 다음은 ${longDate(next)}`, () => {
+          set({ due: t.due });
+          api("todos", "PATCH", { listId: t.listId, id, due: t.due }).catch((e) => { set({ due: next }); trouble(e); });
+        });
+      }).catch((e) => { put(t.done); trouble(e); });
     },
     skip: (id) => {
       const t = todos.find((x) => x.id === id);
@@ -137,10 +147,33 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
       void go(today, null);
       say("오늘은 넘겼어요", () => void go(null, today));
     },
-    addTodo: (title, due) => {
-      const temp: Todo = { id: `new-${crypto.randomUUID()}`, listId: "", title, due, done: false };
+    addTodo: (title, due, list) => {
+      const temp: Todo = { id: `new-${crypto.randomUUID()}`, listId: "", title, due, done: false, list: list?.name, color: list?.color };
       setTodos((all) => [...all, temp]);
-      api("todos", "POST", { title, due }).catch((e) => { setTodos((all) => all.filter((t) => t.id !== temp.id)); trouble(e); }).then(loadTodos);
+      api("todos", "POST", { title, due, newList: list?.name ?? "" }).catch((e) => { setTodos((all) => all.filter((t) => t.id !== temp.id)); trouble(e); }).then(loadTodos);
+    },
+    saveTodo: async ({ id, listId, newList, ...t }, before) => {
+      try {
+        if (before) await api("todos", "PATCH", { ...t, listId: before.listId, id, to: listId, newList });
+        else await api("todos", "POST", { ...t, listId, newList });
+      } catch (e) { trouble(e); void loadTodos(); return false; }
+      await loadTodos();
+      return true;
+    },
+    moveReminders: async () => {
+      let total = 0;
+      const again: string[] = [];
+      try {
+        for (;;) {
+          const r = await api<{ moved: number; left: number; noRepeat: string[] }>("todos", "POST", { move: true });
+          total += r.moved;
+          again.push(...r.noRepeat);
+          if (!r.left || !r.moved) break;
+          say(`옮기는 중이에요. ${r.left}개 남았어요`);
+        }
+        await loadTodos();
+        say(again.length ? `${total}개를 옮겼어요. 반복은 다시 정해 주세요: ${again.join(", ")}` : `${total}개를 옮겼어요`);
+      } catch (e) { await loadTodos(); trouble(e); }
     },
     clearTodos: (done) => later(done.map((t) => t.id), `${done.length}개 지웠어요`, () => Promise.all(done.map((t) => api("todos", "DELETE", { listId: t.listId, id: t.id }, true))), loadTodos),
     unlock: async (password) => {

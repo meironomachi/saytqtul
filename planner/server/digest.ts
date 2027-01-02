@@ -47,8 +47,8 @@ export async function digest(call: Call, slot: Slot, now: number) {
   };
   const due = todos
     .filter((t) => !t.done && t.due && t.due <= tomorrow && skips.get(skipKey(t)) !== today) // 오늘은 넘긴 것은 뺀다
-    .sort((a, b) => a.due!.localeCompare(b.due!))
-    .map((t) => `${t.due! < today ? "지난 마감" : t.due === today ? "오늘 마감" : "내일 마감"} ${t.title}`);
+    .sort((a, b) => `${a.due} ${a.time ?? "99"}`.localeCompare(`${b.due} ${b.time ?? "99"}`))
+    .map((t) => `${t.due! < today ? "지난 마감" : t.due === today ? "오늘 마감" : "내일 마감"} ${t.time ? `${t.time} ` : ""}${t.title}`);
   const note = failed.length ? [`${failed.join(", ")} 캘린더는 못 불러왔어요`] : [];
 
   if (slot === "morning") {
