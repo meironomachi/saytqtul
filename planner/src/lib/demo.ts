@@ -5,7 +5,7 @@ import { addDays } from "./dates";
 /** 구글 캘린더를 연결하면 거기서 받아 온 목록으로 바뀐다 */
 export const CALENDARS = [{ name: "활동", personal: false }, { name: "과제", personal: false }, { name: "개인 일정", personal: true }];
 export type PlanEvent = { id: string; day: string; start: string | null; end: string | null; title: string; place: string; memo: string; calendar: string };
-export type Todo = { id: string; list: "todo" | "bring"; title: string; due: string | null; done: boolean };
+export type Todo = { id: string; title: string; due: string | null; done: boolean };
 
 export function demoEvents(today: string): PlanEvent[] {
   const e = (n: number, start: string | null, end: string | null, title: string, place = "", memo = "", calendar = "활동"): PlanEvent =>
@@ -30,15 +30,15 @@ export function demoEvents(today: string): PlanEvent[] {
 }
 
 export function demoTodos(today: string): Todo[] {
-  const t = (id: string, list: Todo["list"], title: string, due: number | null, done = false): Todo => ({ id, list, title, due: due === null ? null : addDays(today, due), done });
+  const t = (id: string, title: string, due: number | null, done = false): Todo => ({ id, title, due: due === null ? null : addDays(today, due), done });
   return [
-    t("t1", "todo", "발표 순서 정하기", 0),
-    t("t2", "todo", "도서관 책 돌려주기", 2),
-    t("t3", "todo", "회의 기록 나누기", -1),
-    t("t4", "todo", "자전거 바퀴 바람 넣기", null),
-    t("t5", "todo", "저녁 모임 자리 예약", 5, true),
-    t("b1", "bring", "노트북 충전기", null, true),
-    t("b2", "bring", "물병", null),
-    t("b3", "bring", "발표 쪽지", null),
+    t("t1", "발표 순서 정하기", 0),
+    t("t2", "도서관 책 돌려주기", 2),
+    t("t3", "회의 기록 나누기", -1),
+    t("t4", "저녁 모임 자리 예약", 5, true),
+    t("t5", "책 모임 감상문 쓰기", 12),
+    t("t6", "자전거 바퀴 바람 넣기", null),
+    t("t7", "노트북 충전기 챙기기", null, true),
+    t("t8", "사진 정리하기", null),
   ];
 }

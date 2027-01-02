@@ -1,11 +1,11 @@
-// 오늘 화면. 달력과 할 일은 이 화면이 정해진 다음에 만든다.
+// 화면 세 개: 오늘, 달력, 할 일.
 // 지금은 지어낸 예시 데이터이고, 새로고침하면 처음으로 돌아간다.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type TouchEvent } from "react";
-import { WeekStrip } from "@/components/Dates";
+import { MonthGrid, WeekStrip } from "@/components/Dates";
 import { EventRow, EventSheet, NowLine } from "@/components/Events";
 import { Icon } from "@/components/Icon";
 import TabShell, { type TabDef } from "@/components/TabShell";
-import { TodoRow } from "@/components/Todos";
+import TodoView, { TodoRow } from "@/components/Todos";
 import { Bar, GlowRing, IconButton, Pill, Toast } from "@/components/ui";
 import { addDays, clock, dayNo, keyOf, longDate, minutes, shortDate, span, weekday } from "@/lib/dates";
 import { CALENDARS, demoEvents, demoTodos, type PlanEvent, type Todo } from "@/lib/demo";
@@ -66,6 +66,12 @@ function Planner({ now }: { now: number }) {
   }
 
   const toggle = (id: string) => setTodos((all) => all.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+  const addTodo = (title: string, due: string | null) => setTodos((all) => [...all, { id: crypto.randomUUID(), title, due, done: false }]);
+  function clearTodos(done: Todo[]) {
+    const ids = new Set(done.map((t) => t.id));
+    setTodos((all) => all.filter((t) => !ids.has(t.id)));
+    say(`${done.length}개 지웠어요`, () => { setTodos((all) => [...all, ...done]); setNote(null); });
+  }
 
   const list = (d: string) => <DayList key={d} day={d} today={today} time={time} events={of(d)} onEdit={setEdit} onAdd={() => setEdit(blank(d))} />;
 
@@ -74,11 +80,21 @@ function Planner({ now }: { now: number }) {
       <TabShell tabs={TABS} tab={tab} onTab={setTab}>
         {(id) => {
           if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} onToggle={toggle} countOf={countOf} onDay={setDay} list={list} />;
-          const name = id === "month" ? "달력" : "할 일";
+          if (id === "month")
+            return (
+              <>
+                <ScreenHead title={`${Number(day.slice(5, 7))}월`} eyebrow={`${day.slice(0, 4)}년`} />
+                <section className="tray mx-4 p-2">
+                  <MonthGrid day={day} today={today} onDay={setDay} countOf={countOf} />
+                  <p className="eyebrow mt-3 flex h-11 items-center justify-between border-t border-[var(--line)] px-3"><span className="font-bold text-[var(--ink)]">{longDate(day)}</span>{countOf(day) ? `일정 ${countOf(day)}개` : ""}</p>
+                  {list(day)}
+                </section>
+              </>
+            );
           return (
             <>
-              <ScreenHead title={name} eyebrow={longDate(today)} />
-              <p className="tray mx-4 p-4 text-[16px] text-[var(--sub)]">{name} 화면은 오늘 화면이 정해지면 만들어요.</p>
+              <ScreenHead title="할 일" eyebrow={longDate(today)} />
+              <TodoView todos={todos} today={today} onToggle={toggle} onAdd={addTodo} onClear={clearTodos} />
             </>
           );
         }}
