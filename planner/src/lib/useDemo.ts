@@ -24,6 +24,6 @@ export function useDemo(_day: string, today: string, say: Say): Planner {
       setTodos((all) => all.filter((t) => !ids.has(t.id)));
       say(`${done.length}개 지웠어요`, () => setTodos((all) => [...all, ...done]));
     },
-    unlock: async () => null, retry: () => {}, logout: () => {},
+    unlock: async () => null, retry: () => {}, refresh: async () => {}, logout: () => {},
   };
 }

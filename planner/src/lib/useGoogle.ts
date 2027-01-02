@@ -30,12 +30,12 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
   const loadEvents = useCallback(async (d: string, force = false) => {
     const { key, from, to } = rangeOf(d);
     const turn = Date.now();
-    if (!force && turn - (at.current.get(key) ?? 0) < FRESH) return;
+    if (!force && turn - (at.current.get(key) ?? 0) < FRESH) return true;
     at.current.set(key, turn);
     try {
       const q = new URLSearchParams({ from: toDate(from).toISOString(), to: toDate(addDays(to, 1)).toISOString() });
       const r = await api<{ calendars: Calendar[]; events: RawEvent[]; failed: string[] }>(`events?${q}`);
-      if (at.current.get(key) !== turn) return; // 더 나중에 부른 것이 있다
+      if (at.current.get(key) !== turn) return true; // 더 나중에 부른 것이 있다
       const rows = r.events.flatMap((x) => rowsOf(x, r.calendars, from, to));
       setCalendars(r.calendars);
       setEvents((all) => [...all.filter((e) => e.day < from || e.day > to), ...rows]);
@@ -44,9 +44,11 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
       opened.current = true;
       setStatus("ready");
       if (r.failed.length) say(`${r.failed.join(", ")} 캘린더를 못 불러왔어요`);
+      return !r.failed.length;
     } catch (e) {
       if (at.current.get(key) === turn) at.current.delete(key);
       trouble(e);
+      return false;
     }
   }, [say, trouble]);
 
@@ -55,7 +57,8 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
     try {
       const r = await api<{ todos: Todo[] }>("todos");
       if (turn === todoTurn.current) setTodos(r.todos);
-    } catch (e) { trouble(e); }
+      return true;
+    } catch (e) { trouble(e); return false; }
   }, [trouble]);
 
   /* 처음, 달을 넘길 때, 앱으로 돌아왔을 때 새로 받는다 */
@@ -71,7 +74,7 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
   /* 지우기는 5초 뒤에 구글로 보낸다. 그 사이에 되돌릴 수 있고, 앱을 닫으면 바로 보낸다 */
   const [hidden, setHidden] = useState<string[]>([]);
   const waitingDeletes = useRef(new Map<symbol, { timer: ReturnType<typeof setTimeout>; send: () => void }>());
-  const later = useCallback((ids: string[], text: string, work: () => Promise<unknown>, after: () => Promise<void>) => {
+  const later = useCallback((ids: string[], text: string, work: () => Promise<unknown>, after: () => Promise<unknown>) => {
     const key = Symbol();
     const show = () => setHidden((h) => h.filter((x) => !ids.includes(x)));
     const send = () => {
@@ -118,7 +121,7 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
       todoTurn.current++; // 받아 오던 옛 목록이 덮어쓰지 않게
       const put = (done: boolean) => setTodos((all) => all.map((x) => (x.id === id ? { ...x, done } : x)));
       put(!t.done);
-      api("todos", "PATCH", { listId: t.listId, id, done: !t.done }).catch((e) => { put(t.done); trouble(e); });
+      api("todos", "PATCH", { listId: t.listId, id, done: !t.done, title: t.title, list: t.list }).catch((e) => { put(t.done); trouble(e); });
     },
     addTodo: (title, due) => {
       const temp: Todo = { id: `new-${crypto.randomUUID()}`, listId: "", title, due, done: false };
@@ -132,6 +135,16 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
       return null;
     },
     retry,
+    refresh: async () => {
+      // 새 버전이 올라와 있으면 사이트를 통째로 다시 연다
+      const mine = document.querySelector<HTMLScriptElement>("script[type=module][src]")?.getAttribute("src");
+      const page = await fetch("/", { cache: "no-store" }).then((r) => (r.ok ? r.text() : ""), () => "");
+      if (mine && page && !page.includes(mine)) return location.reload();
+      at.current.clear();
+      const months = [...new Map([today, day].map((d) => [d.slice(0, 7), d])).values()];
+      const ok = await Promise.all([...months.map((d) => loadEvents(d, true)), loadTodos()]);
+      if (ok.every(Boolean)) say("새로 받았어요");
+    },
     logout: () => { turnOff().catch(() => {}).then(() => api("logout", "POST")).then(() => location.reload(), trouble); },
   };
 }

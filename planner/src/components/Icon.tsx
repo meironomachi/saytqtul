@@ -24,6 +24,7 @@ const shapes = {
   open: <path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6" />,
   undo: <path d="M8 5 4.5 8.5 8 12M4.5 8.5H14a5 5 0 0 1 0 10H9" />,
   bag: <path d="M6.5 8.5h11l1 11h-13zM9 8.5V7a3 3 0 0 1 6 0v1.5" />,
+  refresh: <><path d="M19 12a7 7 0 1 1-2.2-5.1L19.5 9.5" /><path d="M19.5 4.5v5h-5" /></>,
   bell: <><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" /><path d="M10 21h4" /></>,
   home: <path d="M4.5 11 12 4.5l7.5 6.5v8.5h-15zM10 19.5V14h4v5.5" />,
 } satisfies Record<string, ReactNode>;

@@ -40,6 +40,7 @@ function Planner({ now }: { now: number }) {
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState(false);
   const [alarm, setAlarm] = useState(false);
+  const [spinning, setSpinning] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const say = useCallback((text: string, undo?: () => void) => {
@@ -80,18 +81,22 @@ function Planner({ now }: { now: number }) {
   if (data.status === "loading") return <Skeleton />;
   if (data.status === "error") return <Message title={["일정을", "못 받았어요"]} text="인터넷 연결을 확인하고 다시 눌러 주세요."><PrimaryButton onClick={data.retry}>다시 받기</PrimaryButton></Message>;
 
-  const openAlarm = () => setAlarm(true);
+  const head = {
+    demo: data.demo, spinning,
+    onAlarm: () => setAlarm(true),
+    onRefresh: async () => { if (spinning) return; setSpinning(true); await data.refresh(); setSpinning(false); },
+  };
   const list = (d: string) => <DayList key={d} day={d} today={today} time={time} events={of(d)} waiting={data.waiting(d)} onEdit={setEdit} onAdd={() => setEdit(blank(d))} />;
 
   return (
     <main>
       <TabShell tabs={TABS} tab={tab} onTab={setTab}>
         {(id) => {
-          if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} demo={data.demo} onAlarm={openAlarm} waiting={data.waiting(day)} onToggle={data.toggle} countOf={countOf} onDay={setDay} list={list} />;
+          if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} head={head} waiting={data.waiting(day)} onToggle={data.toggle} countOf={countOf} onDay={setDay} list={list} />;
           if (id === "month")
             return (
               <>
-                <ScreenHead demo={data.demo} onAlarm={openAlarm} title={`${Number(day.slice(5, 7))}월`} eyebrow={`${day.slice(0, 4)}년`} />
+                <ScreenHead {...head} title={`${Number(day.slice(5, 7))}월`} eyebrow={`${day.slice(0, 4)}년`} />
                 <section className="tray mx-4 p-2">
                   <MonthGrid day={day} today={today} onDay={setDay} countOf={countOf} />
                   <p className="eyebrow mt-3 flex h-11 items-center justify-between border-t border-[var(--line)] px-3"><span className="font-bold text-[var(--ink)]">{longDate(day)}</span>{countOf(day) ? `일정 ${countOf(day)}개` : ""}</p>
@@ -101,7 +106,7 @@ function Planner({ now }: { now: number }) {
             );
           return (
             <>
-              <ScreenHead demo={data.demo} onAlarm={openAlarm} title="할 일" eyebrow={longDate(today)} />
+              <ScreenHead {...head} title="할 일" eyebrow={longDate(today)} />
               <TodoView todos={todos} today={today} onToggle={data.toggle} onAdd={data.addTodo} onClear={data.clearTodos} />
               {!data.demo && <div className="mx-4 mt-8"><QuietButton onClick={data.logout}>로그아웃</QuietButton></div>}
             </>
@@ -202,11 +207,13 @@ function ThemeButton() {
   return <IconButton icon={dark ? "sun" : "moon"} label={dark ? "밝은 화면으로" : "어두운 화면으로"} onClick={flip} />;
 }
 
+type Head = { demo: boolean; spinning: boolean; onAlarm: () => void; onRefresh: () => void };
+
 /** 화면 머리: 위에 작은 줄, 아래에 아주 큰 제목 */
-function ScreenHead({ title, eyebrow, demo, onAlarm, children }: { title: ReactNode; demo: boolean; onAlarm: () => void; eyebrow: string; children?: ReactNode }) {
+function ScreenHead({ title, eyebrow, demo, spinning, onAlarm, onRefresh, children }: Head & { title: ReactNode; eyebrow: string; children?: ReactNode }) {
   return (
     <header className="px-4 pb-8 pt-[calc(16px+env(safe-area-inset-top))]">
-      <div className="flex items-center justify-between">{demo ? <Pill>예시 데이터</Pill> : <span />}<span className="flex gap-2">{!demo && <IconButton icon="bell" label="알림" onClick={onAlarm} />}<ThemeButton /></span></div>
+      <div className="flex items-center justify-between">{demo ? <Pill>예시 데이터</Pill> : <span />}<span className="flex gap-2">{!demo && <><span className={spinning ? "spin" : ""}><IconButton icon="refresh" label="새로고침" onClick={onRefresh} /></span><IconButton icon="bell" label="알림" onClick={onAlarm} /></>}<ThemeButton /></span></div>
       <p className="eyebrow mt-16">{eyebrow}</p>
       <h1 className="t-hero mt-3">{title}</h1>
       {children}
@@ -214,7 +221,7 @@ function ScreenHead({ title, eyebrow, demo, onAlarm, children }: { title: ReactN
   );
 }
 
-function TodayView({ day, today, time, events, todayEvents, todos, demo, onAlarm, waiting, onToggle, countOf, onDay, list }: { day: string; today: string; time: string; events: PlanEvent[]; todayEvents: PlanEvent[]; todos: Todo[]; demo: boolean; onAlarm: () => void; waiting: boolean; onToggle: (id: string) => void; countOf: (d: string) => number; onDay: (d: string) => void; list: (d: string) => ReactNode }) {
+function TodayView({ day, today, time, events, todayEvents, todos, head, waiting, onToggle, countOf, onDay, list }: { day: string; today: string; time: string; events: PlanEvent[]; todayEvents: PlanEvent[]; todos: Todo[]; head: Head; waiting: boolean; onToggle: (id: string) => void; countOf: (d: string) => number; onDay: (d: string) => void; list: (d: string) => ReactNode }) {
   const touch = useRef<{ x: number; y: number } | null>(null);
   const isToday = day === today;
   const start = (e: TouchEvent) => { touch.current = (e.target as HTMLElement).closest("[role=dialog], input, textarea") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
@@ -229,7 +236,7 @@ function TodayView({ day, today, time, events, todayEvents, todos, demo, onAlarm
   const first = isToday ? "오늘은" : day === addDays(today, 1) ? "내일은" : `${dayNo(day)}일은`;
   return (
     <div onTouchStart={start} onTouchEnd={end}>
-      <ScreenHead demo={demo} onAlarm={onAlarm} eyebrow={longDate(day)} title={<><span className="block">{first}</span><span className="block">{events.length ? `일정 ${events.length}개` : waiting ? "불러오는 중" : "비어 있어요"}</span></>} />
+      <ScreenHead {...head} eyebrow={longDate(day)} title={<><span className="block">{first}</span><span className="block">{events.length ? `일정 ${events.length}개` : waiting ? "불러오는 중" : "비어 있어요"}</span></>} />
       <div className="flex flex-col gap-4">
         {isToday && <NowCard events={todayEvents} time={time} />}
         <section className="tray mx-4 p-2">

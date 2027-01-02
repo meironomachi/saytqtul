@@ -14,19 +14,16 @@ function DueTag({ due, today }: { due: string; today: string }) {
 }
 
 export function TodoRow({ t, today, onToggle }: { t: Todo; today: string; onToggle: () => void }) {
-  if (t.from === "reminders") return (
-    <div className="card flex min-h-16 w-full items-center gap-3 p-3">
-      <span className="min-w-0 flex-1"><span className="block text-[16px] font-medium">{t.title}</span><span className="meta mt-1 block">{t.list}{t.time ? ` · ${t.time}` : ""}</span></span>
-      {t.due && <DueTag due={t.due} today={today} />}
-    </div>
-  );
   return (
     <SwipeRow onSwipe={(dir) => { if ((dir === 1) !== t.done) onToggle(); }}>
       <button type="button" role="checkbox" aria-checked={t.done} onClick={onToggle} className="card flex min-h-16 w-full items-center gap-3 p-3 text-left">
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${t.done ? "bg-[var(--accent)] text-white" : "inset border-2 border-[var(--face-edge)]"}`}>
           {t.done && <Icon name="tick" className="check-pop" />}
         </span>
-        <span className={`min-w-0 flex-1 text-[16px] font-medium ${t.done ? "text-[var(--sub)] line-through" : ""}`}>{t.title}</span>
+        <span className="min-w-0 flex-1">
+          <span className={`block text-[16px] font-medium ${t.done ? "text-[var(--sub)] line-through" : ""}`}>{t.title}</span>
+          {t.list && <span className="meta mt-1 block">{t.list}{t.time ? ` · ${t.time}` : ""}</span>}
+        </span>
         {t.due && !t.done && <DueTag due={t.due} today={today} />}
       </button>
     </SwipeRow>
@@ -87,6 +84,7 @@ export default function TodoView({ todos, today, onToggle, onAdd, onClear }: Pro
         {shown.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} />)}
         {shown.length === 0 && <p className="py-8 text-center text-[14px] text-[var(--sub)]">{mine.length ? "남은 게 없어요." : "아직 적은 게 없어요. 위 칸에 적고 더하기를 누르세요."}</p>}
       </div>
+      {shown.some((t) => t.from === "reminders") && <p className="meta px-1">미리 알림에서 온 것은 여기서만 체크돼요. 아이폰 미리 알림 앱은 바뀌지 않아요.</p>}
       {finished.length > 0 && !onlyLeft && <QuietButton icon="trash" onClick={() => onClear(finished)}>끝낸 것 {finished.length}개 지우기</QuietButton>}
     </div>
   );

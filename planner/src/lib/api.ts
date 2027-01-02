@@ -12,7 +12,7 @@ const WHY: Record<string, string> = {
   offline: "인터넷 연결을 확인해 주세요",
   api_off: "구글 설정에서 캘린더와 Tasks API를 켜 주세요",
   gone: "이미 지워진 것이에요",
-  store: "알림 저장 공간과 연결이 안 됐어요",
+  store: "저장 공간과 연결이 안 됐어요. Vercel의 Storage를 확인해 주세요",
   push: "시험 알림을 못 보냈어요",
   wrong: "비밀번호가 달라요",
 };

@@ -228,6 +228,8 @@ body { background: var(--bg); color: var(--ink); word-break: keep-all; overflow-
 .pop-in { animation: pop-in 0.36s var(--drawer); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 .toast-in { animation: toast-in 0.3s var(--out); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin svg { animation: spin 0.8s linear infinite; }
 .bar-fill { transition: width 0.5s var(--out); }
 
 @media (prefers-reduced-motion: reduce) {

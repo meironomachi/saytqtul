@@ -16,7 +16,7 @@ export type PlanEvent = {
 
 export type Todo = {
   id: string; listId: string; title: string; due: string | null; done: boolean;
-  /** 애플 미리 알림에서 온 것. 여기서는 읽기만 된다 */
+  /** 애플 미리 알림에서 온 것. 체크는 이 사이트에만 남는다 */
   from?: "reminders"; list?: string; time?: string | null;
 };
 
@@ -40,5 +40,7 @@ export type Planner = {
   /** 비밀번호가 맞으면 null, 아니면 이유 */
   unlock: (password: string) => Promise<string | null>;
   retry: () => void;
+  /** 일정과 할 일을 지금 다시 받는다 */
+  refresh: () => Promise<void>;
   logout: () => void;
 };
