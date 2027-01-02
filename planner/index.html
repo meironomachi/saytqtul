@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>내 일정</title>
+    <meta name="claude:search" content="폰 크기의 일정 앱 첫 화면 견본. 오늘 일정 목록, 다음 일정까지 남은 시간, 가까운 마감을 예시 데이터로 보여 준다. 검정 바탕에 주황 강조색이고, 밝은 화면으로 바꿀 수 있다. 일정표, 플래너, 캘린더 앱." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="apple-mobile-web-app-title" content="내 일정" />
+    <!-- 첫 화면이 깜빡이지 않게, 그리기 전에 저장된 밝기를 적용한다. 기본은 어두운 화면 -->
+    <script>
+      try { if (localStorage.getItem("theme") !== "light") document.documentElement.classList.add("dark"); } catch (e) { document.documentElement.classList.add("dark"); }
+    </script>
+  </head>
+  <body class="min-h-dvh antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 둥글기와 글꼴은 여기 한곳에서 정한다.
+   rounded-lg = 단추·입력칸, rounded-xl = 카드, rounded-2xl = 바깥 판 */
+@theme {
+  --radius-lg: var(--r-btn);
+  --radius-xl: var(--r-card);
+  --radius-2xl: var(--r-outer);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+
+/* ───────── 1. 토큰 ───────── */
+
+/* 밝은 화면: 푸른 기 없는 따뜻한 흰색 */
+:root {
+  --bg: #f3f1ed;          /* 맨 바닥 */
+  --tray: #ebe8e2;        /* 바깥 판: 안에 줄이나 칸을 담는다 */
+  --sheet: #ffffff;       /* 카드, 팝업 */
+  --inset: #ebe8e2;       /* 파인 곳: 입력칸, 막대 바탕 */
+  --key: #faf9f7;         /* 조용한 단추 */
+  --face: #f7f5f1;        /* 판 위에 한 단계 밝은 칸 */
+  --face-edge: rgba(0, 0, 0, 0.08);
+  --line: rgba(0, 0, 0, 0.07);
+  --rail: #c9c3b9;        /* 지난 일정의 점, 손잡이 */
+  --ink: #141210;         /* 글자 */
+  --sub: #6b655d;         /* 보조 글자 */
+  --accent: #e3570f;      /* 주황: 눌러야 하는 것, 지금 고른 것에만 */
+  --second: #c98a12;      /* 금색: 둘째 묶음 구분 */
+  --second-ink: #8a5b00;
+  --second-ring: #f1cf86;
+  --glass: rgba(255, 255, 255, 0.74);   /* 유리: 아래 바 바탕에만 */
+  --glass-edge: rgba(0, 0, 0, 0.06);
+  --ok-bg: #dff3e6;   --ok-ink: #17663a;
+  --warn-bg: #ffe7d6; --warn-ink: #a8410b;
+  --bad-bg: #fde2e2;  --bad-ink: #a61b1b;
+  --edge-c1: rgba(227, 87, 15, 0.55);   /* 테두리 빛 */
+  --edge-c2: rgba(201, 138, 18, 0.35);
+  --beam: rgba(214, 150, 110, 0.26);    /* 바탕 빛줄기 */
+  --float: 0 1px 2px hsl(30 12% 8% / 0.08), 0 8px 24px hsl(30 12% 8% / 0.12), 0 24px 48px hsl(30 12% 8% / 0.08);
+
+  /* 모서리: 안쪽 둥글기 = 바깥 둥글기 - 안쪽 여백 */
+  --r-outer: 28px;
+  --r-card: 24px;
+  --r-inner: 20px;
+  --r-btn: 16px;
+
+  /* 움직임 */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);   /* 눌렀다 떼기, 날짜 알약 */
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);         /* 나타나기 */
+  --drawer: cubic-bezier(0.32, 0.72, 0, 1);      /* 팝업 */
+  color-scheme: light;
+}
+
+/* 어두운 화면(기본): 푸른 기 없는 검정 */
+.dark {
+  --bg: #0a0a0a;
+  --tray: #111110;
+  --sheet: #1c1c1a;
+  --inset: #0f0f0f;
+  --key: #1d1c1a;
+  --face: #262523;
+  --face-edge: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.08);
+  --rail: #4a4640;
+  --ink: #f2eee8;
+  --sub: #9b958d;
+  --accent: #ff6b2c;
+  --second: #e8b04a;
+  --second-ink: #f3c66a;
+  --second-ring: #6b4a12;
+  --glass: rgba(20, 20, 20, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --ok-bg: #12301f;   --ok-ink: #7fe0a0;
+  --warn-bg: #3a2110; --warn-ink: #ffb07a;
+  --bad-bg: #3a1313;  --bad-ink: #ff9b9b;
+  --edge-c1: rgba(255, 170, 120, 0.75);
+  --edge-c2: rgba(255, 240, 225, 0.5);
+  --beam: rgba(255, 206, 166, 0.13);
+  --float: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px rgb(0 0 0 / 0.55), 0 32px 64px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
+}
+
+/* ───────── 2. 글자 ───────── */
+
+html {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body { background: var(--bg); color: var(--ink); word-break: keep-all; overflow-wrap: break-word; }
+
+.t-hero  { font-size: 48px; font-weight: 900; letter-spacing: -0.065em; word-spacing: 0.08em; line-height: 1.02; }   /* 화면 제목 */
+.t-title { font-size: 24px; font-weight: 800; letter-spacing: -0.05em; line-height: 1.1; }     /* 팝업·묶음 제목 */
+.t-row   { font-size: 18px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.35; }    /* 목록 한 줄 */
+.num-xl  { font-size: 52px; font-weight: 900; letter-spacing: -0.06em; line-height: 1; }       /* 화면의 대표 숫자 */
+.num-lg  { font-size: 32px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+.eyebrow { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--sub); }          /* 작은 머리글 */
+.meta    { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--sub); }
+
+/* ───────── 3. 부품 ───────── */
+
+@layer components {
+  .card { background: var(--sheet); border-radius: var(--r-card); }
+  .tray { background: var(--tray); border-radius: var(--r-outer); }
+  .inset { background: var(--inset); }
+
+  /* 누르면 살짝 작아졌다가 튕겨 돌아온다 */
+  .press { transition: transform 0.45s var(--spring); }
+  .press:active { transform: scale(0.96); transition-duration: 0.08s; }
+  .key { background: var(--key); border-radius: var(--r-btn); color: var(--ink); }
+  /* 어두운 화면에서는 판과 단추 색이 거의 같아서, 창과 펼친 줄 안에서는 한 단계 밝게 */
+  [role="dialog"] .key, .lrow-open .key { background: var(--face); }
+
+  .field {
+    width: 100%; height: 48px; padding: 0 16px; font-size: 16px; /* 16보다 작으면 아이폰이 화면을 확대한다 */
+    border-radius: var(--r-btn); border: 1px solid var(--face-edge); background: var(--inset); color: var(--ink);
+  }
+  select.field {
+    appearance: none; padding-right: 44px; background-repeat: no-repeat; background-position: right 16px center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23807a72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+  }
+  textarea.field { height: auto; padding: 12px 16px; line-height: 1.5; }
+  .field::placeholder { color: var(--sub); opacity: 1; }
+
+  .pill-plain { background: var(--key); color: var(--ink); }
+  .pill-ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .pill-warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .pill-bad { background: var(--bad-bg); color: var(--bad-ink); }
+
+  /* 분류 타일: 안의 아이콘은 언제나 흰색 */
+  .tile { display: flex; width: 40px; height: 40px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: var(--r-btn); color: #fff; }
+  .tile-stone { background: #3a3733; }
+  .tile-clay  { background: #8f4a2e; }
+  .tile-gold  { background: #a8730c; }
+  .tile-leaf  { background: #2f7a4d; }
+  .tile-plum  { background: #6d55a0; }
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[role="dialog"]:focus { outline: none; }
+
+/* 날짜 고르기: 고른 칸이 미끄러져 간다. --x 열, --y 줄, --cols 칸 수 */
+.day-grid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.day-pill {
+  position: absolute; left: 0; top: 0; width: calc((100% - 24px) / 7); height: var(--cell);
+  border-radius: var(--r-inner); background: var(--accent);
+  transform: translate(calc(var(--x) * (100% + 4px)), calc(var(--y) * (100% + 4px)));
+  transition: transform 0.5s var(--spring);
+}
+
+/* 나눠 보기 단추: 고른 쪽은 한 단계 밝은 칸 + 굵은 글자. 주황은 쓰지 않는다 */
+.seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: var(--r-card); background: var(--tray); }
+.seg-pill {
+  position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px - (var(--n) - 1) * 4px) / var(--n));
+  border-radius: var(--r-inner); background: var(--face); box-shadow: 0 0 0 1px var(--face-edge);
+  transform: translateX(calc(var(--i) * (100% + 4px))); transition: transform 0.5s var(--spring);
+}
+.seg > button { position: relative; z-index: 1; height: 48px; border-radius: var(--r-inner); font-size: 16px; font-weight: 500; color: var(--sub); transition: color 0.3s ease; }
+.seg > button[aria-selected="true"] { color: var(--ink); font-weight: 800; }
+
+/* 일정 한 줄 */
+.lrow { border-radius: var(--r-inner); transition: background-color 0.2s ease; }
+.lrow-open { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.rows > * + *:not(.now-line) { border-top: 1px solid var(--line); }
+.rows > .now-line + * { border-top: 0 !important; }
+
+/* 밀어서 끝내기 */
+.swipe-wrap { border-radius: var(--r-card); }
+.swipe-wrap:has(.swipe-row[data-dir="done"]) { background: var(--ok-bg); }
+.swipe-wrap:has(.swipe-row[data-dir="undo"]) { background: var(--inset); }
+.swipe-row { transition: transform 0.2s ease; }
+.swipe-row[data-dir] { transition: none; }
+
+/* 아래 바: 유리는 바탕에만. 알약과 아이콘은 단색 */
+.navcap {
+  border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--float);
+  -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%);
+}
+.navtab { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; color: var(--sub); }
+.navtab > span { font-size: 11px; font-weight: 700; line-height: 1; letter-spacing: 0; white-space: nowrap; }
+.nav-pill { position: absolute; left: 4px; top: 4px; bottom: 4px; border-radius: 999px; background: var(--accent); pointer-events: none; will-change: transform; }
+/* 흰 글자 층: 알약과 같은 모양으로 오려서 같이 움직인다. 글자색이 알약 가장자리에서 정확히 바뀐다 */
+.nav-ink { position: absolute; inset: 4px; z-index: 2; display: flex; gap: 4px; pointer-events: none; clip-path: inset(0 100% 0 0); will-change: clip-path; }
+.nav-ink .navtab { color: #fff; }
+
+/* 테두리 빛: 한 화면에서 가장 중요한 카드 하나에만 */
+.glow { position: relative; isolation: isolate; box-shadow: 0 0 28px -10px var(--edge-c1); }
+.glow-ring {
+  position: absolute; inset: 0; z-index: 1; padding: 1px; border-radius: inherit; overflow: hidden; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glow-ring > i {
+  position: absolute; left: 50%; top: 50%; width: 200%; aspect-ratio: 1;
+  background: conic-gradient(transparent 0deg, var(--edge-c1) 50deg, var(--edge-c2) 95deg, transparent 150deg);
+  transform: translate(-50%, -50%); animation: ring 7s linear infinite;
+}
+@keyframes ring { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+/* 바탕: 흐린 빛줄기 두 개가 비스듬히 천천히 오간다. 그림은 그대로 두고 자리만 움직여서 가볍다 */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.backdrop > i { position: absolute; top: -30%; width: 130px; height: 160%; rotate: 34deg; filter: blur(36px); background: linear-gradient(180deg, transparent, var(--beam) 45%, transparent); animation: drift 26s ease-in-out infinite alternate; }
+.backdrop > i:nth-child(1) { left: 8%; }
+.backdrop > i:nth-child(2) { left: 68%; width: 180px; animation-duration: 34s; animation-direction: alternate-reverse; }
+@keyframes drift { from { transform: translate3d(-70px, 40px, 0); } to { transform: translate3d(90px, -60px, 0); } }
+
+/* ───────── 4. 움직임 ───────── */
+
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+.rise { animation: rise 0.55s var(--out) backwards; animation-delay: var(--d, 0ms); }
+@keyframes expand { from { opacity: 0; transform: translateY(-4px); } }
+.expand { animation: expand 0.18s ease-out; }
+@keyframes slide-next { from { opacity: 0; transform: translateX(16px); } }
+@keyframes slide-prev { from { opacity: 0; transform: translateX(-16px); } }
+.slide-next { animation: slide-next 0.26s var(--out); }
+.slide-prev { animation: slide-prev 0.26s var(--out); }
+@keyframes pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.15); } }
+.check-pop { animation: pop 0.22s var(--drawer); }
+@keyframes fade { from { opacity: 0; } }
+.dim { background: rgb(0 0 0 / 0.55); animation: fade 0.25s ease-out; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+.sheet-up { animation: sheet-up 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.05); }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.9); } }
+.pop-in { animation: pop-in 0.36s var(--drawer); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+.toast-in { animation: toast-in 0.3s var(--out); }
+.bar-fill { transition: width 0.5s var(--out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
