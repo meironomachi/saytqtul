@@ -48,7 +48,7 @@ export function Pill({ tone = "plain", children }: { tone?: "plain" | "ok" | "wa
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-2">
+    <label className="flex min-w-0 flex-col gap-2">
       <span className="eyebrow">{label}</span>
       {children}
       {hint && <span className="meta">{hint}</span>}
