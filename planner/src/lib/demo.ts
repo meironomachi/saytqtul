@@ -1,15 +1,12 @@
-// 예시 데이터. 전부 지어낸 것이다. 진짜 앱을 만들 때 이 파일은 지우고,
-// 일정은 구글 캘린더에서 받아 온다.
+// 미리보기에만 쓰는 예시 데이터. 전부 지어낸 것이다. 진짜 일정은 구글 캘린더에서 받아 온다.
 import { addDays } from "./dates";
+import type { Calendar, PlanEvent, Todo } from "./types";
 
-/** 구글 캘린더를 연결하면 거기서 받아 온 목록으로 바뀐다 */
-export const CALENDARS = [{ name: "활동", personal: false }, { name: "과제", personal: false }, { name: "개인 일정", personal: true }];
-export type PlanEvent = { id: string; day: string; start: string | null; end: string | null; title: string; place: string; memo: string; calendar: string };
-export type Todo = { id: string; title: string; due: string | null; done: boolean };
+export const CALENDARS: Calendar[] = ["활동", "과제", "개인 일정"].map((name, i) => ({ id: name, name, primary: i === 0, canEdit: true }));
 
 export function demoEvents(today: string): PlanEvent[] {
   const e = (n: number, start: string | null, end: string | null, title: string, place = "", memo = "", calendar = "활동"): PlanEvent =>
-    ({ id: `e${n}-${start ?? "all"}-${title}`, day: addDays(today, n), start, end, title, place, memo, calendar });
+    ({ id: `e${n}-${start ?? "all"}-${title}`, calendarId: calendar, eventId: "", day: addDays(today, n), start, end, title, place, memo, calendar });
   return [
     e(-3, "14:00", "15:00", "화분 분갈이", "", "", "개인 일정"),
     e(-1, "19:00", "21:00", "영화 보기", "예시극장 3관", "", "개인 일정"),
@@ -30,7 +27,7 @@ export function demoEvents(today: string): PlanEvent[] {
 }
 
 export function demoTodos(today: string): Todo[] {
-  const t = (id: string, title: string, due: number | null, done = false): Todo => ({ id, title, due: due === null ? null : addDays(today, due), done });
+  const t = (id: string, title: string, due: number | null, done = false): Todo => ({ id, listId: "", title, due: due === null ? null : addDays(today, due), done });
   return [
     t("t1", "발표 순서 정하기", 0),
     t("t2", "도서관 책 돌려주기", 2),

@@ -1,13 +1,13 @@
 "use client";
 // 일정 한 줄, '지금' 선, 크게 보기, 넣기·고치기 시트
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { CALENDARS, type PlanEvent } from "@/lib/demo";
+import type { Calendar, PlanEvent } from "@/lib/types";
 import { longDate, minutes, span } from "@/lib/dates";
 import { Icon } from "./Icon";
 import { Field, Popup, PrimaryButton, QuietButton, Sheet, SmallButton } from "./ui";
 
-/** 점 색은 두 묶음까지만: 개인 일정은 금색, 나머지는 글자색. 어느 캘린더인지는 이름으로 보여 준다 */
-const dotOf = (calendar: string) => (CALENDARS.find((c) => c.name === calendar)?.personal ? "var(--second)" : "var(--ink)");
+/** 점 색은 두 묶음까지만: 이름에 "개인"이 든 캘린더는 금색, 나머지는 글자색. 어느 캘린더인지는 이름으로 보여 준다 */
+const dotOf = (calendar: string) => (calendar.includes("개인") ? "var(--second)" : "var(--ink)");
 export const lengthOf = (e: PlanEvent) => (e.start && e.end ? span(Math.max(0, minutes(e.end) - minutes(e.start))) : "");
 
 /**
@@ -38,7 +38,7 @@ export function EventRow({ e, past, order = 0, onEdit }: { e: PlanEvent; past?: 
             {lines.length > 0 && <Lines lines={lines} />}
             <div className="flex flex-wrap gap-2">
               <SmallButton icon="open" onClick={(x) => setBig(x.currentTarget.getBoundingClientRect())}>크게 보기</SmallButton>
-              <SmallButton icon="edit" onClick={onEdit}>고치기</SmallButton>
+              {!e.locked && <SmallButton icon="edit" onClick={onEdit}>고치기</SmallButton>}
             </div>
           </div>
         )}
@@ -92,19 +92,22 @@ function EventPopup({ e, open, from, onClose, onEdit }: { e: PlanEvent; open: bo
         {e.place && <InfoCell label="장소">{e.place}</InfoCell>}
         {e.memo && <InfoCell label="메모" wide><span className="whitespace-pre-line font-normal">{e.memo}</span></InfoCell>}
       </div>
-      <div className="mt-6"><QuietButton icon="edit" onClick={onEdit}>고치기</QuietButton></div>
+      <div className="mt-6 flex flex-col gap-2">
+        {!e.locked && <QuietButton icon="edit" onClick={onEdit}>고치기</QuietButton>}
+        {e.link && <a href={e.link} target="_blank" rel="noreferrer" className="key press flex h-12 w-full items-center justify-center gap-2 text-[16px] font-medium"><Icon name="open" />구글 캘린더에서 열기</a>}
+      </div>
     </Popup>
   );
 }
 
 /** 넣기와 고치기에 같이 쓰는 시트. e.id가 비어 있으면 새 일정 */
-export function EventSheet({ e, onClose, onSave, onDelete }: { e: PlanEvent; onClose: () => void; onSave: (e: PlanEvent) => void; onDelete: () => void }) {
+export function EventSheet({ e, calendars, busy, onClose, onSave, onDelete }: { e: PlanEvent; calendars: Calendar[]; busy: boolean; onClose: () => void; onSave: (e: PlanEvent) => void; onDelete: () => void }) {
   const [v, setV] = useState(e);
   const set = (k: keyof PlanEvent, value: string | null) => setV((c) => ({ ...c, [k]: value }));
   const wrong = !!(v.start && v.end && v.end <= v.start);
   function submit(ev: FormEvent) {
     ev.preventDefault();
-    if (v.title.trim() && !wrong) onSave({ ...v, title: v.title.trim(), end: v.start ? v.end : null });
+    if (v.title.trim() && !wrong && !busy) onSave({ ...v, title: v.title.trim(), end: v.start ? v.end : null });
   }
   return (
     <Sheet open onClose={onClose} title={e.id ? "일정 고치기" : "일정 넣기"}>
@@ -117,13 +120,15 @@ export function EventSheet({ e, onClose, onSave, onDelete }: { e: PlanEvent; onC
         </div>
         {wrong && <p role="alert" className="text-[13px] tracking-normal text-[var(--bad-ink)]">끝나는 시각이 시작보다 빨라요.</p>}
         <Field label="장소"><input className="field" value={v.place} onChange={(x) => set("place", x.target.value)} maxLength={80} /></Field>
-        <Field label="캘린더">
-          <select className="field" value={v.calendar} onChange={(x) => set("calendar", x.target.value)}>
-            {CALENDARS.map((c) => <option key={c.name}>{c.name}</option>)}
-          </select>
-        </Field>
+        {e.id ? <p className="meta">{e.calendar} 캘린더{e.repeats ? " · 반복 일정이라 이날 것만 바뀌어요" : ""}</p> : (
+          <Field label="캘린더">
+            <select className="field" value={v.calendarId} onChange={(x) => set("calendarId", x.target.value)}>
+              {calendars.filter((c) => c.canEdit).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label="메모"><textarea className="field" rows={2} value={v.memo} onChange={(x) => set("memo", x.target.value)} /></Field>
-        <PrimaryButton type="submit" disabled={!v.title.trim() || wrong}>저장</PrimaryButton>
+        <PrimaryButton type="submit" disabled={!v.title.trim() || wrong || busy}>{busy ? "저장하는 중" : "저장"}</PrimaryButton>
         {e.id && <QuietButton icon="trash" danger onClick={onDelete}>이 일정 지우기</QuietButton>}
       </form>
     </Sheet>

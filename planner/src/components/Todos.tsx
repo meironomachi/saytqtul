@@ -1,7 +1,7 @@
 "use client";
 // 체크 목록: 대표 숫자 카드, 나눠 보기, 밀거나 눌러서 끝내는 줄
 import { useState, type FormEvent } from "react";
-import type { Todo } from "@/lib/demo";
+import type { Todo } from "@/lib/types";
 import { daysBetween } from "@/lib/dates";
 import { Icon } from "./Icon";
 import { Bar, GlowRing, Pill, QuietButton, Segments, SwipeRow } from "./ui";

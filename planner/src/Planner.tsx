@@ -1,14 +1,18 @@
 // 화면 세 개: 오늘, 달력, 할 일.
-// 지금은 지어낸 예시 데이터이고, 새로고침하면 처음으로 돌아간다.
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type TouchEvent } from "react";
+// 데이터는 구글에서 온다(lib/useGoogle). 미리보기(--mode preview)만 지어낸 예시를 쓴다(lib/useDemo).
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type TouchEvent } from "react";
 import { MonthGrid, WeekStrip } from "@/components/Dates";
 import { EventRow, EventSheet, NowLine } from "@/components/Events";
 import { Icon } from "@/components/Icon";
 import TabShell, { type TabDef } from "@/components/TabShell";
 import TodoView, { TodoRow } from "@/components/Todos";
-import { Bar, GlowRing, IconButton, Pill, Toast } from "@/components/ui";
+import { Bar, Field, GlowRing, IconButton, Pill, PrimaryButton, QuietButton, Toast } from "@/components/ui";
 import { addDays, clock, dayNo, keyOf, longDate, minutes, shortDate, span, weekday } from "@/lib/dates";
-import { CALENDARS, demoEvents, demoTodos, type PlanEvent, type Todo } from "@/lib/demo";
+import type { Note, PlanEvent, Todo } from "@/lib/types";
+import { useDemo } from "@/lib/useDemo";
+import { useGoogle } from "@/lib/useGoogle";
+
+const usePlanner = import.meta.env.MODE === "preview" ? useDemo : useGoogle;
 
 const TABS: TabDef[] = [
   { id: "today", label: "오늘", icon: "clock", ownSwipe: true }, // 옆으로 밀면 날짜가 넘어간다
@@ -21,7 +25,6 @@ const tick = (cb: () => void) => { const t = setInterval(cb, 5000); document.add
 const useNow = () => useSyncExternalStore(tick, () => Math.floor(Date.now() / 60000) * 60000);
 
 const byTime = (a: PlanEvent, b: PlanEvent) => (a.start ?? "").localeCompare(b.start ?? "");
-const blank = (day: string): PlanEvent => ({ id: "", day, start: null, end: null, title: "", place: "", memo: "", calendar: CALENDARS[0].name });
 
 export default function App() {
   return <Planner now={useNow()} />;
@@ -32,18 +35,20 @@ function Planner({ now }: { now: number }) {
   const time = clock(now);
   const [tab, setTab] = useState("today");
   const [day, setDay] = useState(today);
-  const [events, setEvents] = useState(() => demoEvents(today));
-  const [todos, setTodos] = useState<Todo[]>(() => demoTodos(today));
   const [edit, setEdit] = useState<PlanEvent | null>(null);
-  const [note, setNote] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const say = useCallback((text: string, undo?: () => void) => {
     clearTimeout(timer.current);
-    setNote({ text, undo });
+    setNote({ text, undo: undo && (() => { undo(); setNote(null); }) });
     timer.current = setTimeout(() => setNote(null), undo ? 5000 : 2400);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  const data = usePlanner(day, today, say);
+  const { events, todos } = data;
 
   const byDay = useMemo(() => {
     const m = new Map<string, PlanEvent[]>();
@@ -53,37 +58,37 @@ function Planner({ now }: { now: number }) {
   const of = (d: string) => byDay.get(d) ?? [];
   const countOf = (d: string) => of(d).length;
 
-  function save(e: PlanEvent) {
-    setEvents((all) => (e.id ? all.map((x) => (x.id === e.id ? e : x)) : [...all, { ...e, id: crypto.randomUUID() }]));
+  async function save(e: PlanEvent) {
+    if (!edit) return;
+    setBusy(true);
+    const ok = await data.save(e, edit);
+    setBusy(false);
+    if (!ok) return; // 적은 것은 창에 그대로 남는다
     setEdit(null);
     setDay(e.day);
     say(e.id ? "고쳤어요" : "넣었어요");
   }
-  function remove(e: PlanEvent) {
-    setEvents((all) => all.filter((x) => x.id !== e.id));
-    setEdit(null);
-    say("지웠어요", () => { setEvents((all) => [...all, e]); setNote(null); });
-  }
+  const blank = (d: string): PlanEvent => {
+    const c = data.calendars.find((x) => x.primary && x.canEdit) ?? data.calendars.find((x) => x.canEdit);
+    return { id: "", calendarId: c?.id ?? "", eventId: "", calendar: c?.name ?? "", day: d, start: null, end: null, title: "", place: "", memo: "" };
+  };
 
-  const toggle = (id: string) => setTodos((all) => all.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
-  const addTodo = (title: string, due: string | null) => setTodos((all) => [...all, { id: crypto.randomUUID(), title, due, done: false }]);
-  function clearTodos(done: Todo[]) {
-    const ids = new Set(done.map((t) => t.id));
-    setTodos((all) => all.filter((t) => !ids.has(t.id)));
-    say(`${done.length}개 지웠어요`, () => { setTodos((all) => [...all, ...done]); setNote(null); });
-  }
+  if (data.status === "password") return <Lock unlock={data.unlock} />;
+  if (data.status === "login" || data.status === "setup") return <Login setup={data.status === "setup"} />;
+  if (data.status === "loading") return <Skeleton />;
+  if (data.status === "error") return <Message title={["일정을", "못 받았어요"]} text="인터넷 연결을 확인하고 다시 눌러 주세요."><PrimaryButton onClick={data.retry}>다시 받기</PrimaryButton></Message>;
 
-  const list = (d: string) => <DayList key={d} day={d} today={today} time={time} events={of(d)} onEdit={setEdit} onAdd={() => setEdit(blank(d))} />;
+  const list = (d: string) => <DayList key={d} day={d} today={today} time={time} events={of(d)} waiting={data.waiting(d)} onEdit={setEdit} onAdd={() => setEdit(blank(d))} />;
 
   return (
     <main>
       <TabShell tabs={TABS} tab={tab} onTab={setTab}>
         {(id) => {
-          if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} onToggle={toggle} countOf={countOf} onDay={setDay} list={list} />;
+          if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} demo={data.demo} waiting={data.waiting(day)} onToggle={data.toggle} countOf={countOf} onDay={setDay} list={list} />;
           if (id === "month")
             return (
               <>
-                <ScreenHead title={`${Number(day.slice(5, 7))}월`} eyebrow={`${day.slice(0, 4)}년`} />
+                <ScreenHead demo={data.demo} title={`${Number(day.slice(5, 7))}월`} eyebrow={`${day.slice(0, 4)}년`} />
                 <section className="tray mx-4 p-2">
                   <MonthGrid day={day} today={today} onDay={setDay} countOf={countOf} />
                   <p className="eyebrow mt-3 flex h-11 items-center justify-between border-t border-[var(--line)] px-3"><span className="font-bold text-[var(--ink)]">{longDate(day)}</span>{countOf(day) ? `일정 ${countOf(day)}개` : ""}</p>
@@ -93,15 +98,81 @@ function Planner({ now }: { now: number }) {
             );
           return (
             <>
-              <ScreenHead title="할 일" eyebrow={longDate(today)} />
-              <TodoView todos={todos} today={today} onToggle={toggle} onAdd={addTodo} onClear={clearTodos} />
+              <ScreenHead demo={data.demo} title="할 일" eyebrow={longDate(today)} />
+              <TodoView todos={todos} today={today} onToggle={data.toggle} onAdd={data.addTodo} onClear={data.clearTodos} />
+              {!data.demo && <div className="mx-4 mt-8"><QuietButton onClick={data.logout}>로그아웃</QuietButton></div>}
             </>
           );
         }}
       </TabShell>
-      {edit && <EventSheet key={edit.id || "new"} e={edit} onClose={() => setEdit(null)} onSave={save} onDelete={() => remove(edit)} />}
+      {edit && <EventSheet key={edit.id || "new"} e={edit} calendars={data.calendars} busy={busy} onClose={() => setEdit(null)} onSave={save} onDelete={() => { data.remove(edit); setEdit(null); }} />}
       {note && <Toast text={note.text} action={note.undo ? "되돌리기" : undefined} onAction={note.undo} />}
     </main>
+  );
+}
+
+function Skeleton() {
+  return (
+    <main aria-label="불러오는 중" className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pt-40">
+      {[80, 128, 128, 128].map((h, i) => <div key={i} className="card animate-pulse opacity-60" style={{ height: h }} />)}
+    </main>
+  );
+}
+
+/** 목록 대신 한 가지만 말하는 화면: 로그인, 못 받았을 때 */
+function Message({ title, text, children }: { title: string[]; text: string; children: ReactNode }) {
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pb-[calc(32px+env(safe-area-inset-bottom))] pt-40">
+      <div aria-hidden="true" className="backdrop"><i /><i /></div>
+      <h1 className="t-hero">{title.map((l) => <span key={l} className="block">{l}</span>)}</h1>
+      <p className="mt-6 text-[16px] text-[var(--sub)]">{text}</p>
+      <div className="mt-8">{children}</div>
+    </main>
+  );
+}
+
+const LOGIN_ERROR: Record<string, string> = {
+  email: "이 구글 계정으로는 들어올 수 없어요. 허락된 계정으로 로그인해 주세요.",
+  scope: "캘린더와 할 일을 모두 허락해야 쓸 수 있어요. 다시 로그인하고 칸을 전부 체크해 주세요.",
+  denied: "구글에서 허락이 되지 않았어요. 다시 해 보거나 학교 계정이 막혀 있는지 확인해 주세요.",
+  expired: "로그인 시간이 지났어요. 다시 눌러 주세요.",
+  setup: "사이트 설정이 아직 덜 됐어요. Vercel의 환경변수를 확인해 주세요.",
+  google: "구글과 연결이 잘 안 됐어요. 잠시 뒤에 다시 눌러 주세요.",
+};
+
+/** 비밀번호를 먼저 묻는다. 맞아야 구글 로그인으로 넘어간다 */
+function Lock({ unlock }: { unlock: (password: string) => Promise<string | null> }) {
+  const [password, setPassword] = useState("");
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!password || busy) return;
+    setBusy(true);
+    setWrong(null);
+    const problem = await unlock(password);
+    if (problem === null) return; // 다음 화면으로 넘어간다
+    setBusy(false);
+    setWrong(problem);
+    setPassword("");
+  }
+  return (
+    <Message title={["잠겨", "있어요"]} text="비밀번호를 넣어 주세요. 이 기기에서는 한 번만 물어봐요.">
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <Field label="비밀번호"><input className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        {wrong && <p role="alert" className="text-[13px] tracking-normal text-[var(--bad-ink)]">{wrong}</p>}
+        <PrimaryButton type="submit" disabled={!password || busy}>{busy ? "확인하는 중" : "열기"}</PrimaryButton>
+      </form>
+    </Message>
+  );
+}
+
+function Login({ setup }: { setup: boolean }) {
+  const code = setup ? "setup" : new URLSearchParams(location.search).get("error");
+  return (
+    <Message title={["내 일정을", "한곳에"]} text={(code && LOGIN_ERROR[code]) || "구글 캘린더와 할 일을 모아서 보여 줘요."}>
+      {!setup && <PrimaryButton onClick={() => { location.href = "/api/login"; }}>구글로 로그인</PrimaryButton>}
+    </Message>
   );
 }
 
@@ -121,10 +192,10 @@ function ThemeButton() {
 }
 
 /** 화면 머리: 위에 작은 줄, 아래에 아주 큰 제목 */
-function ScreenHead({ title, eyebrow, children }: { title: ReactNode; eyebrow: string; children?: ReactNode }) {
+function ScreenHead({ title, eyebrow, demo, children }: { title: ReactNode; demo?: boolean; eyebrow: string; children?: ReactNode }) {
   return (
     <header className="px-4 pb-8 pt-[calc(16px+env(safe-area-inset-top))]">
-      <div className="flex items-center justify-between"><Pill>예시 데이터</Pill><ThemeButton /></div>
+      <div className="flex items-center justify-between">{demo ? <Pill>예시 데이터</Pill> : <span />}<ThemeButton /></div>
       <p className="eyebrow mt-16">{eyebrow}</p>
       <h1 className="t-hero mt-3">{title}</h1>
       {children}
@@ -132,7 +203,7 @@ function ScreenHead({ title, eyebrow, children }: { title: ReactNode; eyebrow: s
   );
 }
 
-function TodayView({ day, today, time, events, todayEvents, todos, onToggle, countOf, onDay, list }: { day: string; today: string; time: string; events: PlanEvent[]; todayEvents: PlanEvent[]; todos: Todo[]; onToggle: (id: string) => void; countOf: (d: string) => number; onDay: (d: string) => void; list: (d: string) => ReactNode }) {
+function TodayView({ day, today, time, events, todayEvents, todos, demo, waiting, onToggle, countOf, onDay, list }: { day: string; today: string; time: string; events: PlanEvent[]; todayEvents: PlanEvent[]; todos: Todo[]; demo: boolean; waiting: boolean; onToggle: (id: string) => void; countOf: (d: string) => number; onDay: (d: string) => void; list: (d: string) => ReactNode }) {
   const touch = useRef<{ x: number; y: number } | null>(null);
   const isToday = day === today;
   const start = (e: TouchEvent) => { touch.current = (e.target as HTMLElement).closest("[role=dialog], input, textarea") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
@@ -147,7 +218,7 @@ function TodayView({ day, today, time, events, todayEvents, todos, onToggle, cou
   const first = isToday ? "오늘은" : day === addDays(today, 1) ? "내일은" : `${dayNo(day)}일은`;
   return (
     <div onTouchStart={start} onTouchEnd={end}>
-      <ScreenHead eyebrow={longDate(day)} title={<><span className="block">{first}</span><span className="block">{events.length ? `일정 ${events.length}개` : "비어 있어요"}</span></>} />
+      <ScreenHead demo={demo} eyebrow={longDate(day)} title={<><span className="block">{first}</span><span className="block">{events.length ? `일정 ${events.length}개` : waiting ? "불러오는 중" : "비어 있어요"}</span></>} />
       <div className="flex flex-col gap-4">
         {isToday && <NowCard events={todayEvents} time={time} />}
         <section className="tray mx-4 p-2">
@@ -173,7 +244,7 @@ function DueSoon({ todos, today, onToggle }: { todos: Todo[]; today: string; onT
 }
 
 /** 하루 목록. 날짜를 넘긴 방향에서 미끄러져 들어온다 */
-function DayList({ day, today, time, events, onEdit, onAdd }: { day: string; today: string; time: string; events: PlanEvent[]; onEdit: (e: PlanEvent) => void; onAdd: () => void }) {
+function DayList({ day, today, time, events, waiting, onEdit, onAdd }: { day: string; today: string; time: string; events: PlanEvent[]; waiting: boolean; onEdit: (e: PlanEvent) => void; onAdd: () => void }) {
   const isPast = (e: PlanEvent) => e.day < today || (e.day === today && !!e.start && (e.end ?? e.start) <= time);
   const nowAt = day === today && events.length ? events.findIndex((e) => e.start && e.start > time) : -2; // -1이면 맨 끝
   return (
@@ -186,7 +257,8 @@ function DayList({ day, today, time, events, onEdit, onAdd }: { day: string; tod
           </Fragment>
         ))}
         {nowAt === -1 && <NowLine time={time} />}
-        {events.length === 0 && (
+        {events.length === 0 && waiting && <div aria-label="불러오는 중" className="card mx-1 h-40 animate-pulse opacity-60" />}
+        {events.length === 0 && !waiting && (
           <div className="flex h-40 flex-col items-center justify-center gap-1 text-center">
             <p className="text-[16px] font-bold">{shortDate(day)} {weekday(day)}요일엔 일정이 없어요</p>
             <p className="text-[14px] text-[var(--sub)]">아래에서 넣거나 다른 날을 보세요.</p>

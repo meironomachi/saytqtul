@@ -3,3 +3,6 @@ dist
 dist-preview
 .wrangler
 .dev.vars
+.env
+.env.local
+.vercel
