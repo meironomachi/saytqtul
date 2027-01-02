@@ -15,6 +15,12 @@ export function slotOf(ms: number): Slot | null {
   return h === 10 || h === 11 ? "morning" : h === 18 || h === 19 ? "evening" : null;
 }
 
+/** 알림 맨 앞에 늘 나오는 말. 일정은 그 아래에 이어진다 */
+export const withCall = (slot: Slot, rest: string) => ({
+  title: slot === "morning" ? "오전 10시입니다" : "오후 6시입니다",
+  body: `미리 알림의 항목을 Claude Duet에 입력하세요.\n\n${rest}`,
+});
+
 const MOST = 6;
 const listed = (lines: string[]) => (lines.length > MOST ? [...lines.slice(0, MOST), `그 밖에 ${lines.length - MOST}개`] : lines);
 
@@ -46,12 +52,13 @@ export async function digest(call: Call, slot: Slot, now: number) {
 
   if (slot === "morning") {
     const list = linesOf(today);
-    return { title: list.length ? `오늘은 일정 ${list.length}개` : "오늘은 일정이 없어요", body: [...listed(list), ...listed(due), ...note].join("\n") || "편안한 하루 보내세요." };
+    return withCall(slot, [list.length ? `오늘 일정 ${list.length}개` : "오늘은 일정이 없어요", ...listed(list), ...listed(due), ...note].join("\n"));
   }
   const left = linesOf(today, now);
   const next = linesOf(tomorrow);
-  return {
-    title: next.length ? `내일은 일정 ${next.length}개` : "내일은 일정이 없어요",
-    body: [...(left.length ? ["오늘 남은 일정", ...listed(left)] : []), ...(next.length ? [...(left.length ? ["내일"] : []), ...listed(next)] : []), ...listed(due), ...note].join("\n") || "편안한 저녁 보내세요.",
-  };
+  return withCall(slot, [
+    ...(left.length ? [`오늘 남은 일정 ${left.length}개`, ...listed(left)] : []),
+    next.length ? `내일 일정 ${next.length}개` : "내일은 일정이 없어요", ...listed(next),
+    ...listed(due), ...note,
+  ].join("\n"));
 }
