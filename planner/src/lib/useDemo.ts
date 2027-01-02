@@ -7,7 +7,7 @@ export function useDemo(_day: string, today: string, say: Say): Planner {
   const [events, setEvents] = useState(() => demoEvents(today));
   const [todos, setTodos] = useState(() => demoTodos(today));
   return {
-    status: "ready", demo: true, calendars: CALENDARS, events, todos, waiting: () => false,
+    status: "ready", demo: true, missing: [], calendars: CALENDARS, events, todos, waiting: () => false,
     save: async (e) => {
       const named = { ...e, calendar: CALENDARS.find((c) => c.id === e.calendarId)?.name ?? "" };
       setEvents((all) => (e.id ? all.map((x) => (x.id === e.id ? named : x)) : [...all, { ...named, id: crypto.randomUUID() }]));

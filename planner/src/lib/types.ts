@@ -22,6 +22,8 @@ export type Say = (text: string, undo?: () => void) => void;
 export type Planner = {
   status: "loading" | "ready" | "password" | "login" | "setup" | "error";
   demo: boolean;
+  /** status가 setup일 때, 비었거나 너무 짧은 환경변수 이름 */
+  missing: string[];
   calendars: Calendar[]; events: PlanEvent[]; todos: Todo[];
   /** 이 날이 든 달을 아직 받아 오는 중인지 */
   waiting: (day: string) => boolean;

@@ -1,9 +1,9 @@
 // 비밀번호 확인. 맞으면 이 기기를 반년 동안 기억한다
-import { env, gateCookie, json, originOf, samePassword } from "../server/google.js";
+import { env, gateCookie, json, missing, originOf, samePassword } from "../server/google.js";
 
 export async function POST(req: Request) {
   const e = env();
-  if (!e) return json({ error: "setup" }, 503);
+  if (!e) return json({ error: "setup", missing: missing() }, 503);
   if (req.headers.get("origin") !== originOf(req)) return json({ error: "origin" }, 403);
   const b = (await req.json().catch(() => null)) as { password?: unknown } | null;
   const given = typeof b?.password === "string" ? b.password.slice(0, 200) : "";

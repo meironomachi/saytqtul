@@ -24,6 +24,12 @@ export function env(): Env | null {
   return { id, secret, key: createHash("sha256").update(raw).digest(), emails, password };
 }
 
+/** 비었거나 너무 짧은 환경변수의 이름. 값은 절대 내보내지 않는다 */
+export function missing() {
+  const least: Record<string, number> = { GOOGLE_CLIENT_ID: 1, GOOGLE_CLIENT_SECRET: 1, SESSION_SECRET: 32, SITE_PASSWORD: 8, ALLOWED_EMAIL: 1 };
+  return Object.keys(least).filter((k) => (process.env[k] ?? "").trim().length < least[k]);
+}
+
 /* ── 쿠키 ── */
 
 function seal(value: unknown, name: string, key: Buffer) {
@@ -102,7 +108,7 @@ export type Call = <T>(url: string, init?: { method?: string; body?: unknown }) 
 /** 로그인한 본인인지 확인하고, 구글 API를 부를 수 있게 해 준다 */
 export async function withGoogle(req: Request, work: (call: Call) => Promise<unknown>): Promise<Response> {
   const e = env();
-  if (!e) return json({ error: "setup" }, 503);
+  if (!e) return json({ error: "setup", missing: missing() }, 503);
   // 다른 사이트가 몰래 보낸 요청은 받지 않는다
   if (req.method !== "GET" && req.headers.get("origin") !== originOf(req)) return json({ error: "origin" }, 403);
 

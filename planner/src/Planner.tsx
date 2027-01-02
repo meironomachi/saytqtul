@@ -74,7 +74,7 @@ function Planner({ now }: { now: number }) {
   };
 
   if (data.status === "password") return <Lock unlock={data.unlock} />;
-  if (data.status === "login" || data.status === "setup") return <Login setup={data.status === "setup"} />;
+  if (data.status === "login" || data.status === "setup") return <Login setup={data.status === "setup"} missing={data.missing} />;
   if (data.status === "loading") return <Skeleton />;
   if (data.status === "error") return <Message title={["일정을", "못 받았어요"]} text="인터넷 연결을 확인하고 다시 눌러 주세요."><PrimaryButton onClick={data.retry}>다시 받기</PrimaryButton></Message>;
 
@@ -167,10 +167,17 @@ function Lock({ unlock }: { unlock: (password: string) => Promise<string | null>
   );
 }
 
-function Login({ setup }: { setup: boolean }) {
+function Login({ setup, missing }: { setup: boolean; missing: string[] }) {
   const code = setup ? "setup" : new URLSearchParams(location.search).get("error");
   return (
     <Message title={["내 일정을", "한곳에"]} text={(code && LOGIN_ERROR[code]) || "구글 캘린더와 할 일을 모아서 보여 줘요."}>
+      {missing.length > 0 && (
+        <div className="card p-4">
+          <p className="eyebrow">비었거나 너무 짧은 것</p>
+          <ul className="mt-2 flex flex-col gap-2 text-[16px] font-bold">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
+          <p className="meta mt-4">SESSION_SECRET은 32자, SITE_PASSWORD는 8자 이상이어야 해요. 값을 넣은 뒤에는 다시 배포해야 적용돼요.</p>
+        </div>
+      )}
       {!setup && <PrimaryButton onClick={() => { location.href = "/api/login"; }}>구글로 로그인</PrimaryButton>}
     </Message>
   );

@@ -4,12 +4,12 @@ import { changesOf, rowsOf, type RawEvent } from "./convert";
 import { addDays, monthGrid, toDate } from "./dates";
 import type { Calendar, Planner, PlanEvent, Say, Todo } from "./types";
 
-class ApiError extends Error { constructor(public code: string) { super(code); } }
+class ApiError extends Error { constructor(public code: string, public missing: string[] = []) { super(code); } }
 
 async function api<T>(path: string, method = "GET", body?: unknown, keepalive = false): Promise<T> {
   const res = await fetch(`/api/${path}`, { method, keepalive, ...(body ? { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } } : {}) }).catch(() => { throw new ApiError("offline"); });
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data) throw new ApiError(data?.error ?? "server");
+  if (!res.ok || !data) throw new ApiError(data?.error ?? "server", data?.missing);
   return data as T;
 }
 
@@ -27,6 +27,7 @@ const FRESH = 60_000;
 
 export function useGoogle(day: string, today: string, say: Say): Planner {
   const [status, setStatus] = useState<Planner["status"]>("loading");
+  const [missing, setMissing] = useState<string[]>([]);
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [events, setEvents] = useState<PlanEvent[]>([]);
   const [todos, setTodos] = useState<Todo[]>([]);
@@ -36,7 +37,7 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
   const opened = useRef(false);
 
   const trouble = useCallback((e: unknown) => {
-    if (e instanceof ApiError && (e.code === "login" || e.code === "password" || e.code === "setup")) return setStatus(e.code);
+    if (e instanceof ApiError && (e.code === "login" || e.code === "password" || e.code === "setup")) { setMissing(e.missing); return setStatus(e.code); }
     if (!opened.current) setStatus("error");
     say(why(e));
   }, [say]);
@@ -111,7 +112,7 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
   const retry = () => { setStatus("loading"); at.current.clear(); void loadEvents(today); void loadEvents(day); void loadTodos(); };
 
   return {
-    status, demo: false, calendars,
+    status, demo: false, missing, calendars,
     events: events.filter((e) => !hidden.includes(e.id)),
     todos: todos.filter((t) => !hidden.includes(t.id)),
     waiting: (d) => !months.includes(d.slice(0, 7)),
