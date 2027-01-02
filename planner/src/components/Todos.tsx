@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { Todo, TodoDraft, TodoList } from "@/lib/types";
 import { daysBetween } from "@/lib/dates";
+import { ALERTS } from "@/lib/push";
 import { Icon } from "./Icon";
 import { Bar, Field, GlowRing, Pill, PrimaryButton, QuietButton, Segments, Sheet, SmallButton, SwipeRow } from "./ui";
 
@@ -19,7 +20,7 @@ export const isSkipped = (t: Todo, today: string) => !t.done && t.skipped === to
 export function TodoRow({ t, today, onToggle, onSkip, onEdit, onDelete }: { t: Todo; today: string; onToggle: () => void; onSkip: () => void; onEdit: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const skipped = isSkipped(t, today);
-  const sub = [t.list, t.time, t.repeat].filter(Boolean).join(" · ");
+  const sub = [t.list, t.time, t.repeat, t.alert == null ? "" : t.alert < 0 ? "알림 없음" : `${ALERTS.find(([v]) => v === t.alert)?.[1]} 알림`.replace("에 ", " ")].filter(Boolean).join(" · ");
   const act = (work: () => void) => () => { setOpen(false); work(); };
   return (
     <SwipeRow onSwipe={(dir) => { if ((dir === 1) !== t.done) onToggle(); }}>
@@ -116,7 +117,7 @@ export default function TodoView({ todos: all, lists, today, onToggle, onSkip, o
         <p className="meta">글을 누르면 완료하거나 오늘은 넘길 수 있어요.</p>
       </div>
 
-      <form onSubmit={add} className="card flex flex-col gap-1 p-1">
+      <form onSubmit={add} className="card flex flex-col gap-2 p-2">
         <div className="flex items-center gap-1">
           <input className="field min-w-0 flex-1 !rounded-[var(--r-inner)]" value={name} onChange={(e) => setName(e.target.value)} placeholder={target ? `${target.name}에 적기` : group === "due" ? "마감 있는 일 적기" : "할 일 적기"} aria-label="새 할 일" maxLength={80} enterKeyHint="done" />
           <button type="submit" disabled={!name.trim()} aria-label="넣기" className="press flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--r-inner)] bg-[var(--accent)] text-white disabled:opacity-40"><Icon name="plus" /></button>
@@ -153,14 +154,14 @@ const NEW = "+"; // 목록 번호에는 나오지 않는 글자
 export function TodoSheet({ t, lists, today, busy, onClose, onSave }: { t: Todo; lists: TodoList[]; today: string; busy: boolean; onClose: () => void; onSave: (v: TodoDraft) => void }) {
   // 아직 구글에 없는 섹션(안 옮긴 미리 알림의 목록)에서 열었으면 그 이름으로 새로 만든다
   const unmade = !t.listId && !!t.list;
-  const [v, setV] = useState<TodoDraft>({ id: t.id, listId: unmade ? NEW : t.listId || (lists[0]?.id ?? ""), newList: unmade ? t.list! : "", title: t.title, due: t.due, time: t.time ?? null, repeat: t.repeat ?? null });
+  const [v, setV] = useState<TodoDraft>({ id: t.id, listId: unmade ? NEW : t.listId || (lists[0]?.id ?? ""), newList: unmade ? t.list! : "", title: t.title, due: t.due, time: t.time ?? null, repeat: t.repeat ?? null, alert: t.alert ?? null });
   const set = (x: Partial<TodoDraft>) => setV((c) => ({ ...c, ...x }));
   const fresh = v.listId === NEW;
   const ready = !!v.title.trim() && (!fresh || !!v.newList.trim()) && !busy;
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!ready) return;
-    onSave({ ...v, title: v.title.trim(), listId: fresh ? t.listId : v.listId, newList: fresh ? v.newList.trim() : "", ...(v.due ? {} : { time: null, repeat: null }) });
+    onSave({ ...v, title: v.title.trim(), listId: fresh ? t.listId : v.listId, newList: fresh ? v.newList.trim() : "", ...(v.due ? {} : { time: null, repeat: null, alert: null }) });
   }
   return (
     <Sheet open onClose={onClose} title={t.id ? "할 일 고치기" : "할 일 넣기"}>
@@ -185,6 +186,14 @@ export function TodoSheet({ t, lists, today, busy, onClose, onSave }: { t: Todo;
                 </select>
               </Field>
             </div>
+            {v.time && (
+              <Field label="알림">
+                <select className="field" value={v.alert ?? ""} onChange={(e) => set({ alert: e.target.value === "" ? null : Number(e.target.value) })}>
+                  <option value="">기본값대로</option>
+                  {ALERTS.map(([n, name]) => <option key={n} value={n}>{name}</option>)}
+                </select>
+              </Field>
+            )}
             <QuietButton onClick={() => set({ due: null })}>날짜 없애기</QuietButton>
           </>
         ) : <QuietButton onClick={() => set({ due: today })}>오늘 날짜 넣기</QuietButton>}

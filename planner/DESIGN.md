@@ -288,7 +288,7 @@ body { background: var(--bg); color: var(--ink); word-break: keep-all; overflow-
 - 바깥 판(`.tray`) 안에 넣는다. 위에 달 이름과 좌우 단추, 그 밑에 날짜, 그 밑에 그날 목록이 이어진다.
 - 고른 날은 주황 알약에 흰 글자, 오늘은 진하고 두꺼운 글자, 나머지는 보조 글자색
 - 일정 수는 숫자 대신 점으로: 하나부터 한 점, 넷부터 두 점
-- 한 주는 월요일부터다. `src/lib/dates.ts`의 `WEEK_START`로 바꾼다.
+- 한 주는 일요일부터다. `src/lib/dates.ts`의 `WEEK_START`로 바꾼다.
 
 ### 일정 한 줄
 

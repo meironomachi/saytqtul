@@ -1,6 +1,7 @@
 // 구글 캘린더의 일정 읽기, 넣기, 고치기, 지우기
 import { API, readEvents } from "../server/calendar.js";
 import { bodyOf, part, Problem, text, withGoogle } from "../server/google.js";
+import { change } from "../server/timed.js";
 
 export function GET(req: Request) {
   return withGoogle(req, async (call) => {
@@ -32,7 +33,7 @@ function fieldsOf(b: Record<string, unknown>) {
 }
 
 export function POST(req: Request) {
-  return withGoogle(req, async (call) => {
+  return change(req, async (call) => {
     const b = await bodyOf(req);
     const f = fieldsOf(b);
     if (!f.summary || !f.start) throw new Problem(400, "bad");
@@ -41,14 +42,14 @@ export function POST(req: Request) {
 }
 
 export function PATCH(req: Request) {
-  return withGoogle(req, async (call) => {
+  return change(req, async (call) => {
     const b = await bodyOf(req);
     await call(`${API}/calendars/${part(b.calendarId)}/events/${part(b.id)}`, { method: "PATCH", body: fieldsOf(b) });
   });
 }
 
 export function DELETE(req: Request) {
-  return withGoogle(req, async (call) => {
+  return change(req, async (call) => {
     const b = await bodyOf(req);
     await call(`${API}/calendars/${part(b.calendarId)}/events/${part(b.id)}`, { method: "DELETE" });
   });

@@ -46,9 +46,9 @@ export async function readTodos(call: Call) {
     const [left, done] = await Promise.all([read({ showCompleted: "false" }), read({ showCompleted: "true", showHidden: "true", completedMin: weekAgo })]);
     const both = new Map([...left, ...done.filter((t) => t.status === "completed" && (t.completed ?? "") >= weekAgo)].map((t) => [t.id, t]));
     return [...both.values()].filter((t) => t.title).map((t) => {
-      const { time, repeat } = readMeta(t.notes);
+      const { time, repeat, alert } = readMeta(t.notes);
       return {
-        listId: l.id, id: t.id, title: t.title!, due: t.due?.slice(0, 10) ?? null, done: t.status === "completed", time, repeat,
+        listId: l.id, id: t.id, title: t.title!, due: t.due?.slice(0, 10) ?? null, done: t.status === "completed", time, repeat, alert,
         ...(l === lists[0] ? {} : { list: l.title ?? "", color: colorOf(l.title ?? "") }), // 기본 목록은 이름을 따로 보여 주지 않는다
       };
     });

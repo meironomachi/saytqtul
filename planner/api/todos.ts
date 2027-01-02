@@ -4,6 +4,7 @@ import { dateOf, metaOf, nextDue, readMeta, writeMeta } from "../server/meta.js"
 import { hasStore, load, send } from "../server/push.js";
 import { LIST, markReminder, moveReminders, readReminders } from "../server/reminders.js";
 import { readSkips, setSkip, skipKey } from "../server/skips.js";
+import { change } from "../server/timed.js";
 import { addTask, API, dueField, findList, readLists, readTodos, type Task } from "../server/tasks.js";
 
 export function GET(req: Request) {
@@ -14,7 +15,7 @@ export function GET(req: Request) {
 }
 
 export function POST(req: Request) {
-  return withGoogle(req, async (call) => {
+  return change(req, async (call) => {
     const b = await bodyOf(req);
     if (b.move === true) return moveReminders(call);
     const due = dateOf(b.due);
@@ -26,7 +27,7 @@ export function POST(req: Request) {
 }
 
 export function PATCH(req: Request) {
-  return withGoogle(req, async (call, _s, e) => {
+  return change(req, async (call, _s, e) => {
     const b = await bodyOf(req);
     if ("skip" in b) return setSkip(skipKey({ listId: text(b.listId), id: text(b.id) }), b.skip);
     if ("due" in b) { // 고치기. time이 없으면(끝낸 반복을 되돌릴 때) 날짜만 바꾼다
@@ -67,7 +68,7 @@ export function PATCH(req: Request) {
 }
 
 export function DELETE(req: Request) {
-  return withGoogle(req, async (call) => {
+  return change(req, async (call) => {
     const b = await bodyOf(req);
     if (b.listId === LIST) return markReminder(text(b.id), "hidden");
     await call(`${API}/lists/${part(b.listId)}/tasks/${part(b.id)}`, { method: "DELETE" });

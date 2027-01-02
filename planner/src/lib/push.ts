@@ -8,6 +8,15 @@ const isApple = () => /iPhone|iPad/.test(navigator.userAgent) || (navigator.plat
 const installed = () => matchMedia("(display-mode: standalone)").matches;
 const current = async () => (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() ?? null;
 
+/** 고를 수 있는 때. -1은 알리지 않음 */
+export const ALERTS: [number, string][] = [[0, "정각에"], [5, "5분 전"], [10, "10분 전"], [15, "15분 전"], [30, "30분 전"], [60, "1시간 전"], [120, "2시간 전"], [-1, "알리지 않기"]];
+
+/** 몇 분 전에 알릴지. 0은 정각, null은 알리지 않음 */
+export type Lead = { todo: number | null; event: number | null };
+/** timed는 시각 알림을 맡은 바깥의 시계가 돌고 있는지 */
+export const timing = () => api<{ timed: boolean; lead: Lead | null }>("push");
+export const saveLead = (lead: Lead) => api("push", "PATCH", { lead });
+
 /** 저장 공간을 못 찾았을 때, 서버에 보이는 비슷한 이름들 */
 export const storeNames = async () => (await api<{ names: string[] }>("push")).names;
 

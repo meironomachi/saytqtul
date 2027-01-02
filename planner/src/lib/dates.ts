@@ -1,7 +1,7 @@
 // 날짜 도우미. 날짜는 "2030-05-04" 같은 글자로 다루고, 폰의 시간대를 따른다.
 export const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 /** 한 주의 첫 요일: 0 일요일, 1 월요일 */
-export const WEEK_START: number = 1;
+export const WEEK_START: number = 0;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const keyOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

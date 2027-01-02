@@ -22,10 +22,12 @@ export type Todo = {
   from?: "reminders"; list?: string; color?: string | null;
   /** 날짜가 있을 때만 */
   time?: string | null; repeat?: string | null;
+  /** 이 할 일만의 알림. null이면 기본값, 숫자는 몇 분 전, -1은 알리지 않음 */
+  alert?: number | null;
 };
 export type TodoList = { id: string; name: string; color?: string | null };
 /** 창에서 적은 할 일. newList가 있으면 그 이름의 목록을 만들어 넣는다 */
-export type TodoDraft = { id: string; listId: string; newList: string; title: string; due: string | null; time: string | null; repeat: string | null };
+export type TodoDraft = { id: string; listId: string; newList: string; title: string; due: string | null; time: string | null; repeat: string | null; alert: number | null };
 
 export type Note = { text: string; undo?: () => void };
 export type Say = (text: string, undo?: () => void) => void;

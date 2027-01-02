@@ -88,7 +88,7 @@ export async function moveReminders(call: Call) {
     const rep = repeatOf(r);
     if (!rep) noRepeat.push(r.title);
     const listId = await findList(call, lists, r.list);
-    await addTask(call, listId, r.title, r.due, { time: (r.due && r.due_time?.slice(0, 5)) || null, repeat: rep?.repeat ?? null, day: rep?.day ?? null }, rep ? "" : `반복: ${r.repeat}`);
+    await addTask(call, listId, r.title, r.due, { time: (r.due && r.due_time?.slice(0, 5)) || null, repeat: rep?.repeat ?? null, day: rep?.day ?? null, alert: null }, rep ? "" : `반복: ${r.repeat}`);
     await markReminder(r.key, "moved");
   }
   return { moved: now.length, left: todo.length - now.length, noRepeat };

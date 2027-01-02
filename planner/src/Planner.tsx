@@ -109,7 +109,7 @@ function Planner({ now }: { now: number }) {
                 <ScreenHead {...head} title={`${Number(day.slice(5, 7))}월`} eyebrow={`${day.slice(0, 4)}년`} />
                 <section className="tray mx-4 p-2">
                   <MonthGrid day={day} today={today} onDay={setDay} countOf={countOf} />
-                  <p className="eyebrow mt-3 flex h-11 items-center justify-between border-t border-[var(--line)] px-3"><span className="font-bold text-[var(--ink)]">{longDate(day)}</span>{countOf(day) ? `일정 ${countOf(day)}개` : ""}</p>
+                  <p className="eyebrow mt-3 flex h-11 items-center justify-between border-t border-[var(--line)] px-3"><span className="font-bold text-[var(--ink)]">{longDate(day)}</span>{countOf(day) ? <span>일정 <b className="text-[var(--count)]">{countOf(day)}개</b></span> : ""}</p>
                   {list(day)}
                 </section>
               </>
@@ -247,7 +247,7 @@ function TodayView({ day, today, time, events, todayEvents, todos, head, waiting
   const first = isToday ? "오늘은" : day === addDays(today, 1) ? "내일은" : `${dayNo(day)}일은`;
   return (
     <div onTouchStart={start} onTouchEnd={end}>
-      <ScreenHead {...head} eyebrow={longDate(day)} title={<><span className="block">{first}</span><span className="block">{events.length ? `일정 ${events.length}개` : waiting ? "불러오는 중" : "비어 있어요"}</span></>} />
+      <ScreenHead {...head} eyebrow={longDate(day)} title={<><span className="block">{first}</span><span className="block">{events.length ? <>일정 <span className="text-[var(--count)]">{events.length}개</span></> : waiting ? "불러오는 중" : "비어 있어요"}</span></>} />
       <div className="flex flex-col gap-4">
         {isToday && <NowCard events={todayEvents} time={time} />}
         <section className="tray mx-4 p-2">
@@ -262,12 +262,19 @@ function TodayView({ day, today, time, events, todayEvents, todos, head, waiting
 
 /** 가까운 마감: 지난 것과 일주일 안의 것, 급한 것부터. 오늘은 넘긴 것도 흐리게 남긴다 */
 function DueSoon({ todos, today, onToggle, onSkip, onClear, onEdit }: { todos: Todo[]; today: string; onToggle: (id: string) => void; onSkip: (id: string) => void; onClear: (list: Todo[]) => void; onEdit: (t: Todo) => void }) {
-  const near = todos.filter((t) => t.due && t.due <= addDays(today, 7)).sort((a, b) => whenOf(a).localeCompare(whenOf(b)));
+  const sorted = [...todos].sort((a, b) => whenOf(a).localeCompare(whenOf(b)));
+  // 오늘 할 일에는 지난 것 중 안 끝낸 것도 넣는다
+  const now = sorted.filter((t) => t.due && (t.due === today || (t.due < today && !t.done)));
+  const near = sorted.filter((t) => t.due && t.due > today && t.due <= addDays(today, 7));
+  const row = (t: Todo) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} onSkip={() => onSkip(t.id)} onEdit={() => onEdit(t)} onDelete={() => onClear([t])} />;
   return (
     <section className="mx-4 mt-4 flex flex-col gap-2">
-      <h2 className="t-title mb-2">가까운 마감</h2>
-      {near.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} onSkip={() => onSkip(t.id)} onEdit={() => onEdit(t)} onDelete={() => onClear([t])} />)}
-      {near.length === 0 && <p className="text-[14px] text-[var(--sub)]">일주일 안에 마감이 없어요.</p>}
+      <h2 className="t-title mb-2">오늘의 할 일</h2>
+      {now.map(row)}
+      {now.length === 0 && <p className="text-[14px] text-[var(--sub)]">오늘까지 할 일이 없어요.</p>}
+      <h2 className="t-title mb-2 mt-6">가까운 마감</h2>
+      {near.map(row)}
+      {near.length === 0 && <p className="text-[14px] text-[var(--sub)]">일주일 안에 다른 마감이 없어요.</p>}
     </section>
   );
 }
