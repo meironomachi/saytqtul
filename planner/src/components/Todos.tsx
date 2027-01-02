@@ -16,7 +16,7 @@ function DueTag({ due, today }: { due: string; today: string }) {
 export const isSkipped = (t: Todo, today: string) => !t.done && t.skipped === today;
 
 /** 왼쪽 칸은 바로 체크, 글을 누르면 '완료하기'와 '오늘은 넘기기'가 펼쳐진다. 끝낸 것과 넘긴 것은 글자만 흐리게 */
-export function TodoRow({ t, today, onToggle, onSkip }: { t: Todo; today: string; onToggle: () => void; onSkip: () => void }) {
+export function TodoRow({ t, today, onToggle, onSkip, onDelete }: { t: Todo; today: string; onToggle: () => void; onSkip: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const skipped = isSkipped(t, today);
   const act = (work: () => void) => () => { setOpen(false); work(); };
@@ -27,6 +27,7 @@ export function TodoRow({ t, today, onToggle, onSkip }: { t: Todo; today: string
           <button type="button" role="checkbox" aria-checked={t.done} aria-label={t.title} onClick={act(onToggle)} className="press flex h-12 w-12 shrink-0 items-center justify-center">
             <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${t.done ? "bg-[var(--accent)] text-white" : "inset border-2 border-[var(--face-edge)]"}`}>
               {t.done && <Icon name="tick" className="check-pop" />}
+              {skipped && <Icon name="next" className="check-pop text-[var(--sub)]" />}
             </span>
           </button>
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 px-2 text-left">
@@ -44,6 +45,7 @@ export function TodoRow({ t, today, onToggle, onSkip }: { t: Todo; today: string
           <div className="lrow-open expand flex flex-wrap gap-2 !bg-transparent px-4 pb-4">
             <SmallButton icon={t.done ? "undo" : "tick"} onClick={act(onToggle)}>{t.done ? "되돌리기" : "완료하기"}</SmallButton>
             {!t.done && <SmallButton icon={skipped ? "undo" : "next"} onClick={act(onSkip)}>{skipped ? "오늘 하기" : "오늘은 넘기기"}</SmallButton>}
+            <SmallButton icon="trash" onClick={act(onDelete)}>지우기</SmallButton>
           </div>
         )}
       </div>
@@ -102,10 +104,10 @@ export default function TodoView({ todos, today, onToggle, onSkip, onAdd, onClea
       </form>
 
       <div className="flex flex-col gap-2">
-        {shown.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} onSkip={() => onSkip(t.id)} />)}
+        {shown.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} onSkip={() => onSkip(t.id)} onDelete={() => onClear([t])} />)}
         {shown.length === 0 && <p className="py-8 text-center text-[14px] text-[var(--sub)]">{mine.length ? "남은 게 없어요." : "아직 적은 게 없어요. 위 칸에 적고 더하기를 누르세요."}</p>}
       </div>
-      {shown.some((t) => t.from === "reminders") && <p className="meta px-1">미리 알림에서 온 것은 여기서만 체크돼요. 아이폰 미리 알림 앱은 바뀌지 않아요.</p>}
+      {shown.some((t) => t.from === "reminders") && <p className="meta px-1">미리 알림에서 온 것은 여기서만 체크되고 지워져요. 아이폰 미리 알림 앱은 바뀌지 않아요.</p>}
       {finished.length > 0 && !onlyLeft && <QuietButton icon="trash" onClick={() => onClear(finished)}>끝낸 것 {finished.length}개 지우기</QuietButton>}
     </div>
   );

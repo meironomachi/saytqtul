@@ -92,7 +92,7 @@ function Planner({ now }: { now: number }) {
     <main>
       <TabShell tabs={TABS} tab={tab} onTab={setTab}>
         {(id) => {
-          if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} head={head} waiting={data.waiting(day)} onToggle={data.toggle} onSkip={data.skip} countOf={countOf} onDay={setDay} list={list} />;
+          if (id === "today") return <TodayView day={day} today={today} time={time} events={of(day)} todayEvents={of(today)} todos={todos} head={head} waiting={data.waiting(day)} onToggle={data.toggle} onSkip={data.skip} onClear={data.clearTodos} countOf={countOf} onDay={setDay} list={list} />;
           if (id === "month")
             return (
               <>
@@ -221,7 +221,7 @@ function ScreenHead({ title, eyebrow, demo, spinning, onAlarm, onRefresh, childr
   );
 }
 
-function TodayView({ day, today, time, events, todayEvents, todos, head, waiting, onToggle, onSkip, countOf, onDay, list }: { day: string; today: string; time: string; events: PlanEvent[]; todayEvents: PlanEvent[]; todos: Todo[]; head: Head; waiting: boolean; onToggle: (id: string) => void; onSkip: (id: string) => void; countOf: (d: string) => number; onDay: (d: string) => void; list: (d: string) => ReactNode }) {
+function TodayView({ day, today, time, events, todayEvents, todos, head, waiting, onToggle, onSkip, onClear, countOf, onDay, list }: { day: string; today: string; time: string; events: PlanEvent[]; todayEvents: PlanEvent[]; todos: Todo[]; head: Head; waiting: boolean; onToggle: (id: string) => void; onSkip: (id: string) => void; onClear: (list: Todo[]) => void; countOf: (d: string) => number; onDay: (d: string) => void; list: (d: string) => ReactNode }) {
   const touch = useRef<{ x: number; y: number } | null>(null);
   const isToday = day === today;
   const start = (e: TouchEvent) => { touch.current = (e.target as HTMLElement).closest("[role=dialog], input, textarea") ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
@@ -243,19 +243,19 @@ function TodayView({ day, today, time, events, todayEvents, todos, head, waiting
           <WeekStrip day={day} today={today} onDay={onDay} countOf={countOf} />
           <div className="mt-2">{list(day)}</div>
         </section>
-        {isToday && <DueSoon todos={todos} today={today} onToggle={onToggle} onSkip={onSkip} />}
+        {isToday && <DueSoon todos={todos} today={today} onToggle={onToggle} onSkip={onSkip} onClear={onClear} />}
       </div>
     </div>
   );
 }
 
 /** 가까운 마감: 지난 것과 일주일 안의 것, 급한 것부터. 오늘은 넘긴 것도 흐리게 남긴다 */
-function DueSoon({ todos, today, onToggle, onSkip }: { todos: Todo[]; today: string; onToggle: (id: string) => void; onSkip: (id: string) => void }) {
+function DueSoon({ todos, today, onToggle, onSkip, onClear }: { todos: Todo[]; today: string; onToggle: (id: string) => void; onSkip: (id: string) => void; onClear: (list: Todo[]) => void }) {
   const near = todos.filter((t) => t.due && t.due <= addDays(today, 7)).sort((a, b) => a.due!.localeCompare(b.due!));
   return (
     <section className="mx-4 mt-4 flex flex-col gap-2">
       <h2 className="t-title mb-2">가까운 마감</h2>
-      {near.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} onSkip={() => onSkip(t.id)} />)}
+      {near.map((t) => <TodoRow key={t.id} t={t} today={today} onToggle={() => onToggle(t.id)} onSkip={() => onSkip(t.id)} onDelete={() => onClear([t])} />)}
       {near.length === 0 && <p className="text-[14px] text-[var(--sub)]">일주일 안에 마감이 없어요.</p>}
     </section>
   );
