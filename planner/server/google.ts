@@ -12,9 +12,9 @@ const LOGIN = "__Host-login";
 const GATE = "__Host-gate";
 const HALF_YEAR = 60 * 60 * 24 * 180;
 
-type Session = { email: string; refresh: string; access: string; until: number };
+export type Session = { email: string; refresh: string; access: string; until: number };
 export type LoginTry = { state: string; verifier: string; until: number };
-type Env = { id: string; secret: string; key: Buffer; emails: string[]; password: string };
+export type Env = { id: string; secret: string; key: Buffer; emails: string[]; password: string };
 
 /** 환경변수가 하나라도 비었으면 null. 그러면 아무도 들어올 수 없다 */
 export function env(): Env | null {
@@ -32,14 +32,14 @@ export function missing() {
 
 /* ── 쿠키 ── */
 
-function seal(value: unknown, name: string, key: Buffer) {
+export function seal(value: unknown, name: string, key: Buffer) {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", key, iv).setAAD(Buffer.from(name));
   const body = Buffer.concat([c.update(JSON.stringify(value), "utf8"), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), body]).toString("base64url");
 }
 
-function unseal<T>(text: string | undefined, name: string, key: Buffer): T | null {
+export function unseal<T>(text: string | undefined, name: string, key: Buffer): T | null {
   if (!text) return null;
   try {
     const b = Buffer.from(text, "base64url");
@@ -105,8 +105,27 @@ export async function tokenRequest(params: Record<string, string>, e: Env) {
 
 export type Call = <T>(url: string, init?: { method?: string; body?: unknown }) => Promise<T>;
 
+/** 이 열쇠로 구글 API를 부르는 함수 */
+export function callWith(access: string): Call {
+  return async <T>(url: string, init: { method?: string; body?: unknown } = {}) => {
+    const res = await fetch(url, {
+      method: init.method ?? "GET",
+      headers: { Authorization: `Bearer ${access}`, ...(init.body ? { "Content-Type": "application/json" } : {}) },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      const reason = /"reason":\s*"(\w+)"/.exec(text)?.[1] ?? "";
+      console.error("google", res.status, reason); // 일정 내용이 기록에 남지 않게 이유만 적는다
+      if (/accessNotConfigured|SERVICE_DISABLED/.test(text)) throw new Problem(502, "api_off");
+      throw new Problem(res.status === 404 || res.status === 410 ? 404 : 502, res.status === 404 || res.status === 410 ? "gone" : "google");
+    }
+    return (res.status === 204 ? null : await res.json()) as T;
+  };
+}
+
 /** 로그인한 본인인지 확인하고, 구글 API를 부를 수 있게 해 준다 */
-export async function withGoogle(req: Request, work: (call: Call) => Promise<unknown>): Promise<Response> {
+export async function withGoogle(req: Request, work: (call: Call, s: Session, e: Env) => Promise<unknown>): Promise<Response> {
   const e = env();
   if (!e) return json({ error: "setup", missing: missing() }, 503);
   // 다른 사이트가 몰래 보낸 요청은 받지 않는다
@@ -131,26 +150,11 @@ export async function withGoogle(req: Request, work: (call: Call) => Promise<unk
     renewed = true;
   }
 
-  const access = s.access;
-  const call: Call = async <T>(url: string, init: { method?: string; body?: unknown } = {}) => {
-    const res = await fetch(url, {
-      method: init.method ?? "GET",
-      headers: { Authorization: `Bearer ${access}`, ...(init.body ? { "Content-Type": "application/json" } : {}) },
-      body: init.body ? JSON.stringify(init.body) : undefined,
-    });
-    if (!res.ok) {
-      const text = await res.text();
-      const reason = /"reason":\s*"(\w+)"/.exec(text)?.[1] ?? "";
-      console.error("google", res.status, reason); // 일정 내용이 기록에 남지 않게 이유만 적는다
-      if (/accessNotConfigured|SERVICE_DISABLED/.test(text)) throw new Problem(502, "api_off");
-      throw new Problem(res.status === 404 || res.status === 410 ? 404 : 502, res.status === 404 || res.status === 410 ? "gone" : "google");
-    }
-    return (res.status === 204 ? null : await res.json()) as T;
-  };
+  const call = callWith(s.access);
 
   let r: Response;
   try {
-    r = json((await work(call)) ?? { ok: true });
+    r = json((await work(call, s, e)) ?? { ok: true });
   } catch (err) {
     if (err instanceof Problem) r = json({ error: err.code }, err.status);
     else { console.error(err instanceof Error ? err.message : "unknown"); r = json({ error: "server" }, 500); }

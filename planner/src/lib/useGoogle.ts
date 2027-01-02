@@ -1,25 +1,10 @@
 // 진짜 데이터: 구글 캘린더와 구글 할 일 목록. 서버(api/)를 거친다.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { api, ApiError, why } from "./api";
 import { changesOf, rowsOf, type RawEvent } from "./convert";
 import { addDays, monthGrid, toDate } from "./dates";
+import { keepOn, turnOff } from "./push";
 import type { Calendar, Planner, PlanEvent, Say, Todo } from "./types";
-
-class ApiError extends Error { constructor(public code: string, public missing: string[] = []) { super(code); } }
-
-async function api<T>(path: string, method = "GET", body?: unknown, keepalive = false): Promise<T> {
-  const res = await fetch(`/api/${path}`, { method, keepalive, ...(body ? { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } } : {}) }).catch(() => { throw new ApiError("offline"); });
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data) throw new ApiError(data?.error ?? "server", data?.missing);
-  return data as T;
-}
-
-const WHY: Record<string, string> = {
-  offline: "인터넷 연결을 확인해 주세요",
-  api_off: "구글 설정에서 캘린더와 Tasks API를 켜 주세요",
-  gone: "이미 지워진 것이에요",
-  wrong: "비밀번호가 달라요",
-};
-const why = (e: unknown) => (e instanceof ApiError && WHY[e.code]) || "구글과 연결이 잘 안 됐어요";
 
 /** 달력에 한 번에 보이는 날들 */
 const rangeOf = (day: string) => { const g = monthGrid(day); return { key: day.slice(0, 7), from: g[0], to: g[g.length - 1] }; };
@@ -55,6 +40,7 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
       setCalendars(r.calendars);
       setEvents((all) => [...all.filter((e) => e.day < from || e.day > to), ...rows]);
       setMonths((m) => (m.includes(key) ? m : [...m, key]));
+      if (!opened.current) void keepOn().catch(() => {});
       opened.current = true;
       setStatus("ready");
       if (r.failed.length) say(`${r.failed.join(", ")} 캘린더를 못 불러왔어요`);
@@ -146,6 +132,6 @@ export function useGoogle(day: string, today: string, say: Say): Planner {
       return null;
     },
     retry,
-    logout: () => { api("logout", "POST").then(() => location.reload(), trouble); },
+    logout: () => { turnOff().catch(() => {}).then(() => api("logout", "POST")).then(() => location.reload(), trouble); },
   };
 }

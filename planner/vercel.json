@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "crons": [
+    { "path": "/api/notify", "schedule": "0 1 * * *" },
+    { "path": "/api/notify", "schedule": "0 9 * * *" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

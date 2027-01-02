@@ -38,7 +38,7 @@ const localApi: Plugin = {
 };
 
 export default defineConfig(({ mode }) => {
-  Object.assign(process.env, loadEnv(mode, process.cwd(), ["GOOGLE_", "SESSION_", "ALLOWED_", "SITE_"]));
+  Object.assign(process.env, loadEnv(mode, process.cwd(), ["GOOGLE_", "SESSION_", "ALLOWED_", "SITE_", "KV_"]));
   return {
   plugins: [react(), tailwindcss(), localApi, ...(mode === "preview" ? [cdnFont, viteSingleFile()] : [])],
   resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
